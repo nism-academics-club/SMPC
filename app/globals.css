@@ -1,5 +1,9 @@
 @import 'tailwindcss';
 
+/* Dark mode follows the `dark` class on <html>, which the inline script in
+   app/layout.tsx sets from the saved choice or the system setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-ink-700: #173352;
   --color-ink-800: #0f2236;
@@ -10,11 +14,45 @@
   --color-rbi-tealLight: #1ea0b1;
   --color-rbi-gold: #c9a961;
 
-  --font-sans: ui-sans-serif, system-ui, Segoe UI, Roboto, sans-serif;
-  --font-display: Georgia, ui-serif, serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, Segoe UI, Roboto, sans-serif;
+  --font-display: var(--font-source-serif), Georgia, ui-serif, serif;
 
   --shadow-card:
     0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px -8px rgba(15, 23, 42, 0.12);
+}
+
+/* Semantic colours that switch with the theme. Use these instead of fixed
+   ink/white values for text, surfaces and hairlines. */
+@theme inline {
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-surface: var(--surface);
+  --color-canvas: var(--canvas);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+}
+
+:root {
+  color-scheme: light;
+  --fg: #0b1726;
+  --fg-muted: #0f2236;
+  --surface: #ffffff;
+  --canvas: #f4f6fa;
+  --page: #f7f8fb;
+  /* Teal used for text and links: AA contrast on --surface. */
+  --accent: #0d7c8a;
+  --accent-strong: #0a5e69;
+}
+
+.dark {
+  color-scheme: dark;
+  --fg: #e8eef5;
+  --fg-muted: #d3dde8;
+  --surface: #111c2b;
+  --canvas: #0c1522;
+  --page: #0a121d;
+  --accent: #3cc2d2;
+  --accent-strong: #7fdbe6;
 }
 
 /*
@@ -31,7 +69,7 @@
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
+    border-color: color-mix(in oklab, var(--fg) 12%, transparent);
   }
 
   /* Tailwind v4 dropped the pointer cursor on buttons; keep the v3 behaviour. */
@@ -41,14 +79,21 @@
   }
 }
 
-:root {
-  color-scheme: light;
+html, body {
+  background: var(--page);
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
 }
 
-html, body {
-  background: #f7f8fb;
-  color: #0b1726;
-  -webkit-font-smoothing: antialiased;
+html {
+  scroll-behavior: smooth;
+  /* Keeps anchored sections clear of the sticky header. */
+  scroll-padding-top: 5rem;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .gradient-text {
@@ -63,3 +108,12 @@ html, body {
   50% { opacity: 0.4; transform: scale(0.9); }
 }
 .live-dot { animation: pulseDot 1.6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

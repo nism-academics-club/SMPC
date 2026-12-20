@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 export function Footer() {
   return (
@@ -25,18 +26,18 @@ export function Footer() {
           </p>
         </div>
         <div>
-          <p className="text-xs uppercase tracking-widest text-white/50">Explore</p>
-          <ul className="mt-4 space-y-2 text-sm">
-            <li><a className="hover:text-white" href="#about">About the SMPC</a></li>
-            <li><a className="hover:text-white" href="#committee">The Committee</a></li>
-            <li><a className="hover:text-white" href="#advisor">Faculty Advisor</a></li>
-            <li><a className="hover:text-white" href="#flashcards">Live Indicators</a></li>
-            <li><a className="hover:text-white" href="#meetings">Meeting Records</a></li>
-            <li><a className="hover:text-white" href="#framework">Meeting Framework</a></li>
-          </ul>
+          <h2 className="text-xs uppercase tracking-widest text-white/60">Explore</h2>
+          <nav aria-label="Footer"><ul className="mt-4 space-y-2 text-sm">
+            <li><Link className="hover:text-white" href="/#about">About the SMPC</Link></li>
+            <li><Link className="hover:text-white" href="/#committee">The Committee</Link></li>
+            <li><Link className="hover:text-white" href="/#advisor">Faculty Advisor</Link></li>
+            <li><Link className="hover:text-white" href="/#flashcards">Live Indicators</Link></li>
+            <li><Link className="hover:text-white" href="/#meetings">Meeting Records</Link></li>
+            <li><Link className="hover:text-white" href="/#framework">Meeting Framework</Link></li>
+          </ul></nav>
         </div>
         <div>
-          <p className="text-xs uppercase tracking-widest text-white/50">Primary Sources</p>
+          <h2 className="text-xs uppercase tracking-widest text-white/60">Primary Sources</h2>
           <ul className="mt-4 space-y-2 text-sm">
             <li><a className="hover:text-white" href="https://rbi.org.in" target="_blank" rel="noreferrer">Reserve Bank of India</a></li>
             <li><a className="hover:text-white" href="https://mospi.gov.in" target="_blank" rel="noreferrer">MoSPI</a></li>
@@ -47,7 +48,7 @@ export function Footer() {
         </div>
       </div>
       <div className="border-t border-white/10">
-        <div className="mx-auto max-w-7xl px-6 py-5 text-xs text-white/45 flex flex-col md:flex-row justify-between gap-2">
+        <div className="mx-auto max-w-7xl px-6 py-5 text-xs text-white/60 flex flex-col md:flex-row justify-between gap-2">
           <span>© {new Date().getFullYear()} Student Monetary Policy Committee, NISM. Student academic project.</span>
           <span>Student MPC: Simulating Monetary Policy, Building Economic Thinkers.</span>
         </div>
