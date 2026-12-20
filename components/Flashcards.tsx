@@ -14,23 +14,7 @@ type IndicatorView = Indicator & {
   historyCount: number;
 };
 
-type StreamUpdate = {
-  id: string;
-  value: string;
-  asOf: string;
-  change?: string;
-  trend?: "up" | "down" | "flat";
-  note: string;
-  fetchedAt: string;
-  historyCount: number;
-};
-
-type StreamCheck = {
-  id: string;
-  frequency?: Frequency;
-  value?: string;
-  ts: string;
-};
+const POLL_MS = 5 * 60_000;
 
 const categories: Indicator["category"][] = [
   "Policy",
@@ -85,12 +69,10 @@ function Card({
   indicator,
   onOpen,
   flashing,
-  pulsing,
 }: {
   indicator: IndicatorView;
   onOpen: (id: string) => void;
   flashing: boolean;
-  pulsing: boolean;
 }) {
   const isAuto = Boolean(indicator.fetcher);
 
@@ -100,8 +82,6 @@ function Card({
       className={`group relative flex flex-col rounded-2xl border bg-white p-4 text-left shadow-card transition duration-200 cursor-pointer ring-1 ring-ink-900/5 ${
         flashing
           ? "border-rbi-teal ring-2 ring-rbi-tealLight shadow-[0_0_0_1px_rgba(28,184,212,0.25)]"
-          : pulsing
-          ? "border-rbi-teal/50"
           : "border-ink-900/10 hover:border-rbi-teal/60"
       }`}
     >
@@ -203,12 +183,9 @@ export function Flashcards() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshMsg, setRefreshMsg] = useState<string | null>(null);
-  const [streamState, setStreamState] = useState<"connecting" | "connected" | "disconnected">(
-    "connecting"
-  );
-  const [lastStreamEventAt, setLastStreamEventAt] = useState<Date | null>(null);
+  const [syncState, setSyncState] = useState<"loading" | "ok" | "error">("loading");
+  const [lastSyncAt, setLastSyncAt] = useState<Date | null>(null);
   const [flashIds, setFlashIds] = useState<Set<string>>(new Set());
-  const [pulseIds, setPulseIds] = useState<Set<string>>(new Set());
 
   const load = useCallback(async () => {
     const list = await fetchIndicators();
@@ -216,99 +193,48 @@ export function Flashcards() {
     return list !== null;
   }, []);
 
+  // Values change at most a few times a day (cron refresh or a member logging
+  // a value), so poll quietly every few minutes and whenever the tab regains
+  // focus, and flash any card whose value moved.
   useEffect(() => {
-    let cancelled = false;
-    void fetchIndicators().then((list) => {
-      if (!cancelled && list) setData(list);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  // Live stream — SSE. Browser EventSource reconnects automatically.
-  useEffect(() => {
-    const es = new EventSource("/api/stream");
-
-    const safeJson = <T,>(raw: unknown): T | null => {
-      try {
-        return JSON.parse(String(raw)) as T;
-      } catch {
-        return null;
-      }
-    };
-
-    es.addEventListener("hello", () => {
-      setStreamState("connected");
-      setLastStreamEventAt(new Date());
-    });
-
-    es.addEventListener("ping", () => {
-      setLastStreamEventAt(new Date());
-    });
-
-    es.addEventListener("indicator-update", (ev) => {
-      const u = safeJson<StreamUpdate>((ev as MessageEvent).data);
-      if (!u || typeof u.id !== "string") return;
-      setLastStreamEventAt(new Date());
-      setData((prev) =>
-        prev.map((i) =>
-          i.id === u.id
-            ? {
-                ...i,
-                value: typeof u.value === "string" ? u.value : i.value,
-                asOf: typeof u.asOf === "string" ? u.asOf : i.asOf,
-                change: u.change ?? i.change,
-                trend: u.trend ?? i.trend,
-                note: typeof u.note === "string" ? u.note : i.note,
-                lastFetchedAt: u.fetchedAt ?? i.lastFetchedAt,
-                historyCount:
-                  typeof u.historyCount === "number" ? u.historyCount : i.historyCount,
-              }
-            : i
-        )
-      );
-      setFlashIds((prev) => {
-        const next = new Set(prev);
-        next.add(u.id);
-        return next;
-      });
+    const flash = (ids: string[]) => {
+      if (ids.length === 0) return;
+      setFlashIds((prev) => new Set([...prev, ...ids]));
       window.setTimeout(() => {
         setFlashIds((prev) => {
-          if (!prev.has(u.id)) return prev;
           const next = new Set(prev);
-          next.delete(u.id);
+          for (const id of ids) next.delete(id);
           return next;
         });
       }, 2400);
-    });
-
-    es.addEventListener("checked", (ev) => {
-      const c = safeJson<StreamCheck>((ev as MessageEvent).data);
-      if (!c || typeof c.id !== "string") return;
-      setLastStreamEventAt(new Date());
-      setPulseIds((prev) => {
-        if (prev.has(c.id)) return prev;
-        const next = new Set(prev);
-        next.add(c.id);
-        return next;
-      });
-      window.setTimeout(() => {
-        setPulseIds((prev) => {
-          if (!prev.has(c.id)) return prev;
-          const next = new Set(prev);
-          next.delete(c.id);
-          return next;
-        });
-      }, 1200);
-    });
-
-    es.onerror = () => {
-      setStreamState("disconnected");
     };
 
+    const poll = async () => {
+      const list = await fetchIndicators();
+      if (!list) {
+        setSyncState("error");
+        return;
+      }
+      setSyncState("ok");
+      setLastSyncAt(new Date());
+      setData((prev) => {
+        const before = new Map(prev.map((i) => [i.id, i.value]));
+        flash(list.filter((i) => before.has(i.id) && before.get(i.id) !== i.value).map((i) => i.id));
+        return list;
+      });
+    };
+
+    void poll();
+    const id = window.setInterval(() => {
+      if (document.visibilityState === "visible") void poll();
+    }, POLL_MS);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void poll();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
-      es.close();
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
 
@@ -335,17 +261,9 @@ export function Flashcards() {
   );
 
   const streamDot =
-    streamState === "connected"
-      ? "bg-emerald-400"
-      : streamState === "connecting"
-      ? "bg-amber-400"
-      : "bg-rose-500";
+    syncState === "ok" ? "bg-emerald-400" : syncState === "loading" ? "bg-amber-400" : "bg-rose-500";
   const streamLabel =
-    streamState === "connected"
-      ? "Live stream"
-      : streamState === "connecting"
-      ? "Connecting…"
-      : "Reconnecting";
+    syncState === "ok" ? "Up to date" : syncState === "loading" ? "Loading…" : "Can't reach server";
 
   return (
     <section id="flashcards" className="bg-white text-ink-900">
@@ -357,18 +275,18 @@ export function Flashcards() {
               Market &amp; Policy Insights: Macroeconomic Flashcards
             </h2>
             <p className="mt-4 max-w-2xl text-ink-800/70">
-              The SMPC live indicator stream. The server polls each source at its declared
-              release cadence (live for FX, daily for bond yields, weekly for the WSS, monthly
-              for CPI, etc.) and pushes updates to your browser the instant something
-              changes. Click any card for the full change log.
+              The SMPC indicator board. The repo rate, USD/INR and the US 10-year yield are
+              refreshed automatically from their official sources; the rest are logged by
+              committee members as each release comes out. Click any card for the full change
+              log.
             </p>
           </div>
           <div className="text-right text-xs text-ink-800/60">
             <div className="inline-flex items-center gap-2 rounded-md bg-ink-900/5 ring-1 ring-ink-900/10 px-3 py-1.5">
               <span className={`live-dot inline-block h-1.5 w-1.5 rounded-full ${streamDot}`} />
               <span className="text-ink-800/80">{streamLabel}</span>
-              {lastStreamEventAt && (
-                <span className="text-ink-800/50">· last event {lastStreamEventAt.toLocaleTimeString()}</span>
+              {lastSyncAt && (
+                <span className="text-ink-800/50">· checked {lastSyncAt.toLocaleTimeString()}</span>
               )}
             </div>
             <div className="mt-2">
@@ -414,7 +332,6 @@ export function Flashcards() {
                 indicator={i}
                 onOpen={(id) => setOpenId(id)}
                 flashing={flashIds.has(i.id)}
-                pulsing={pulseIds.has(i.id)}
               />
             ))}
           </div>

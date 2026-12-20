@@ -7,7 +7,7 @@ export type FetcherTag =
   | "rbi-repo-rate";
 
 // Cadence at which the underlying source actually publishes new data.
-// The scheduler in lib/scheduler.ts maps each to a poll interval.
+// Shown on each card; automatic cards are refreshed by the /api/refresh cron job.
 export type Frequency =
   | "live"          // intraday / continuous (markets, FX during trading)
   | "daily"         // once per business day
@@ -39,9 +39,9 @@ export type Indicator = {
   frequency: Frequency;
 };
 
-// Static metadata only. Latest value + history live in data/history.json
-// and are appended to by the live scheduler (lib/scheduler.ts) on each
-// indicator's published release cadence.
+// Static metadata only. Values and history live in the database
+// (indicator_entries, see lib/history.ts). data/history.json is the seed and
+// the read-only fallback when DATABASE_URL is not set.
 export const indicators: Indicator[] = [
   {
     id: "repo-rate",
