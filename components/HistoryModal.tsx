@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useDialog } from "./useDialog";
 import type { Indicator } from "@/lib/indicators";
 import type { HistoryEntry } from "@/lib/history";
 
@@ -29,17 +30,7 @@ export function HistoryModal({ indicatorId, onClose }: Props) {
     };
   }, [indicatorId]);
 
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-    }
-    window.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
-    };
-  }, [onClose]);
+  const panelRef = useDialog<HTMLDivElement>(onClose);
 
   return (
     <div
@@ -47,16 +38,25 @@ export function HistoryModal({ indicatorId, onClose }: Props) {
       onClick={onClose}
     >
       <div
-        className="relative w-full md:max-w-3xl max-h-[92vh] overflow-hidden rounded-t-2xl md:rounded-2xl bg-white shadow-2xl flex flex-col"
+        className="relative w-full md:max-w-3xl max-h-[92vh] overflow-hidden rounded-t-2xl md:rounded-2xl bg-surface shadow-2xl flex flex-col"
+        ref={panelRef}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
+        aria-labelledby="history-title"
+        aria-busy={!data && !err}
       >
         {!data && !err && (
-          <div className="p-12 text-center text-ink-800/60">Loading history…</div>
+          <div className="p-12 text-center text-fg-muted/70">
+            <span id="history-title">Loading history…</span>
+            <button type="button" onClick={onClose} className="sr-only focus:not-sr-only focus:mt-4 focus:block focus:mx-auto">Close</button>
+          </div>
         )}
         {err && (
-          <div className="p-12 text-center text-rose-600">Failed to load history. {err}</div>
+          <div className="p-12 text-center text-rose-600 dark:text-rose-400">
+            <p id="history-title">Failed to load history. {err}</p>
+            <button type="button" onClick={onClose} className="mt-4 rounded-md bg-fg/5 px-3 py-1.5 text-sm text-fg">Close</button>
+          </div>
         )}
         {data && (
           <>
@@ -84,18 +84,19 @@ function Header({
 }) {
   const last = history[history.length - 1];
   return (
-    <div className="px-6 md:px-8 pt-6 pb-4 border-b border-ink-900/5 bg-linear-to-br from-rbi-teal/10 to-transparent">
+    <div className="px-6 md:px-8 pt-6 pb-4 border-b border-fg/5 bg-linear-to-br from-accent/10 to-transparent">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-[11px] font-semibold tracking-widest text-rbi-teal uppercase">
+          <p className="text-[11px] font-semibold tracking-widest text-accent uppercase">
             {indicator.category}
           </p>
-          <h3 className="mt-1 font-display text-2xl text-ink-900">{indicator.label}</h3>
-          <p className="mt-2 text-sm text-ink-800/70 max-w-xl">{indicator.description}</p>
+          <h2 id="history-title" className="mt-1 font-display text-2xl text-fg">{indicator.label}</h2>
+          <p className="mt-2 text-sm text-fg-muted/70 max-w-xl">{indicator.description}</p>
         </div>
         <button
+          type="button"
           onClick={onClose}
-          className="shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-full bg-ink-900/5 hover:bg-ink-900/10 text-ink-800"
+          className="shrink-0 inline-flex h-9 w-9 items-center justify-center rounded-full bg-fg/5 hover:bg-fg/10 text-fg-muted"
           aria-label="Close"
         >
           <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
@@ -105,8 +106,8 @@ function Header({
       </div>
       {last && (
         <div className="mt-4 flex items-end gap-3">
-          <span className="font-display text-4xl text-ink-900">{last.value}</span>
-          {indicator.unit && <span className="text-ink-800/60">{indicator.unit}</span>}
+          <span className="font-display text-4xl text-fg">{last.value}</span>
+          {indicator.unit && <span className="text-fg-muted/70">{indicator.unit}</span>}
           {last.change && (
             <span
               className={`text-xs font-medium ${
@@ -114,13 +115,13 @@ function Header({
                   ? "text-emerald-600"
                   : last.trend === "down"
                   ? "text-rose-600"
-                  : "text-ink-800/60"
+                  : "text-fg-muted/70"
               }`}
             >
               {last.change}
             </span>
           )}
-          <span className="ml-auto text-xs text-ink-800/55">{last.asOf}</span>
+          <span className="ml-auto text-xs text-fg-muted/70">{last.asOf}</span>
         </div>
       )}
     </div>
@@ -164,7 +165,7 @@ function Sparkline({ history }: { history: HistoryEntry[] }) {
 
   if (points.length === 0) {
     return (
-      <div className="mt-6 rounded-lg border border-ink-900/5 bg-ink-900/2 p-6 text-center text-sm text-ink-800/55">
+      <div className="mt-6 rounded-lg border border-fg/5 bg-fg/2 p-6 text-center text-sm text-fg-muted/70">
         This indicator&apos;s values aren&apos;t numeric (event/date or qualitative),
         so a trend chart doesn&apos;t apply. See the change log below.
       </div>
@@ -173,7 +174,7 @@ function Sparkline({ history }: { history: HistoryEntry[] }) {
 
   if (points.length === 1) {
     return (
-      <div className="mt-6 rounded-lg border border-ink-900/5 bg-ink-900/2 p-6 text-center text-sm text-ink-800/55">
+      <div className="mt-6 rounded-lg border border-fg/5 bg-fg/2 p-6 text-center text-sm text-fg-muted/70">
         Only one numeric reading on record so far ({points[0]?.rawValue}). A trend
         chart will appear after the next release.
       </div>
@@ -252,12 +253,12 @@ function Sparkline({ history }: { history: HistoryEntry[] }) {
   return (
     <div className="mt-6">
       <div className="flex items-baseline justify-between">
-        <p className="text-xs uppercase tracking-widest text-ink-800/55">Trend</p>
-        <p className="text-xs text-ink-800/55">
+        <p className="text-xs uppercase tracking-widest text-fg-muted/70">Trend</p>
+        <p className="text-xs text-fg-muted/70">
           {points.length} numeric prints · {fmtTickDate(tMin)} to {fmtTickDate(tMax)}
         </p>
       </div>
-      <div className="mt-2 rounded-lg border border-ink-900/5 bg-white p-3">
+      <div className="mt-2 rounded-lg border border-fg/5 bg-surface p-3">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="w-full"
@@ -282,7 +283,7 @@ function Sparkline({ history }: { history: HistoryEntry[] }) {
                   x2={W - PAD_R}
                   y1={y}
                   y2={y}
-                  stroke="#0b1726"
+                  stroke="var(--fg)"
                   strokeOpacity={0.06}
                   strokeWidth={1}
                 />
@@ -291,7 +292,7 @@ function Sparkline({ history }: { history: HistoryEntry[] }) {
                   y={y + 3.5}
                   textAnchor="end"
                   fontSize={10}
-                  fill="#475569"
+                  fill="var(--fg-muted)"
                   fontFamily="ui-monospace, monospace"
                 >
                   {v.toFixed(yRange < 10 ? 2 : 1)}
@@ -307,7 +308,7 @@ function Sparkline({ history }: { history: HistoryEntry[] }) {
               x2={W - PAD_R}
               y1={yAt(0)}
               y2={yAt(0)}
-              stroke="#0b1726"
+              stroke="var(--fg)"
               strokeOpacity={0.4}
               strokeWidth={1.25}
               strokeDasharray="4 4"
@@ -336,7 +337,7 @@ function Sparkline({ history }: { history: HistoryEntry[] }) {
                   cx={cx}
                   cy={cy}
                   r={isLast ? 5 : 3.75}
-                  fill="white"
+                  fill="var(--surface)"
                   stroke={stroke}
                   strokeWidth={isLast ? 2.5 : 2}
                 />
@@ -358,7 +359,7 @@ function Sparkline({ history }: { history: HistoryEntry[] }) {
                 x={cx}
                 y={H - 8}
                 fontSize={10}
-                fill="#475569"
+                fill="var(--fg-muted)"
                 textAnchor={anchor}
                 fontFamily="ui-monospace, monospace"
               >
@@ -373,7 +374,7 @@ function Sparkline({ history }: { history: HistoryEntry[] }) {
             y1={PAD_T}
             x2={PAD_L}
             y2={yBottom}
-            stroke="#0b1726"
+            stroke="var(--fg)"
             strokeOpacity={0.15}
             strokeWidth={1}
           />
@@ -382,23 +383,23 @@ function Sparkline({ history }: { history: HistoryEntry[] }) {
             y1={yBottom}
             x2={W - PAD_R}
             y2={yBottom}
-            stroke="#0b1726"
+            stroke="var(--fg)"
             strokeOpacity={0.15}
             strokeWidth={1}
           />
         </svg>
-        <div className="mt-2 flex justify-between text-[10px] text-ink-800/55">
+        <div className="mt-2 flex justify-between text-[10px] text-fg-muted/70">
           <span>
-            min <span className="text-ink-800/85">{dataMin.toFixed(2)}</span>
+            min <span className="text-fg-muted/85">{dataMin.toFixed(2)}</span>
           </span>
           <span>
             avg{" "}
-            <span className="text-ink-800/85">
+            <span className="text-fg-muted/85">
               {(values.reduce((a, b) => a + b, 0) / values.length).toFixed(2)}
             </span>
           </span>
           <span>
-            max <span className="text-ink-800/85">{dataMax.toFixed(2)}</span>
+            max <span className="text-fg-muted/85">{dataMax.toFixed(2)}</span>
           </span>
         </div>
       </div>
@@ -409,7 +410,7 @@ function Sparkline({ history }: { history: HistoryEntry[] }) {
 function ChangeLog({ history }: { history: HistoryEntry[] }) {
   if (!history.length) {
     return (
-      <p className="mt-6 text-sm text-ink-800/60">
+      <p className="mt-6 text-sm text-fg-muted/70">
         No history logged yet. Automatic cards are filled by the daily refresh job; the rest are logged by committee members.
       </p>
     );
@@ -417,12 +418,12 @@ function ChangeLog({ history }: { history: HistoryEntry[] }) {
   const reversed = [...history].reverse();
   return (
     <div className="mt-6">
-      <p className="text-xs uppercase tracking-widest text-ink-800/55">Change Log</p>
-      <ol className="mt-3 relative border-l border-ink-900/10 pl-5 space-y-5">
+      <p className="text-xs uppercase tracking-widest text-fg-muted/70">Change Log</p>
+      <ol className="mt-3 relative border-l border-fg/10 pl-5 space-y-5">
         {reversed.map((h, i) => (
           <li key={i} className="relative">
             <span
-              className={`absolute left-[-27px] top-1 inline-flex h-3 w-3 rounded-full ring-4 ring-white ${
+              className={`absolute left-[-27px] top-1 inline-flex h-3 w-3 rounded-full ring-4 ring-surface ${
                 h.trend === "up"
                   ? "bg-emerald-500"
                   : h.trend === "down"
@@ -433,7 +434,7 @@ function ChangeLog({ history }: { history: HistoryEntry[] }) {
               }`}
             />
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="font-display text-xl text-ink-900">{h.value}</span>
+              <span className="font-display text-xl text-fg">{h.value}</span>
               {h.change && (
                 <span
                   className={`text-xs font-medium ${
@@ -441,22 +442,22 @@ function ChangeLog({ history }: { history: HistoryEntry[] }) {
                       ? "text-emerald-600"
                       : h.trend === "down"
                       ? "text-rose-600"
-                      : "text-ink-800/60"
+                      : "text-fg-muted/70"
                   }`}
                 >
                   {h.change}
                 </span>
               )}
-              <span className="text-xs text-ink-800/55 ml-auto">{h.asOf}</span>
+              <span className="text-xs text-fg-muted/70 ml-auto">{h.asOf}</span>
             </div>
-            <p className="mt-1.5 text-sm text-ink-800/75 leading-relaxed">{h.note}</p>
-            <p className="mt-1 text-[11px] text-ink-800/45">
+            <p className="mt-1.5 text-sm text-fg-muted/75 leading-relaxed">{h.note}</p>
+            <p className="mt-1 text-[11px] text-fg-muted/65">
               Fetched {new Date(h.fetchedAt).toLocaleString()} ·{" "}
               <span
                 className={`rounded px-1.5 py-0.5 text-[10px] uppercase tracking-wider ${
                   h.fetchedBy === "auto"
-                    ? "bg-rbi-teal/10 text-rbi-teal"
-                    : "bg-ink-900/5 text-ink-800/70"
+                    ? "bg-accent/10 text-accent"
+                    : "bg-fg/5 text-fg-muted/70"
                 }`}
               >
                 {h.fetchedBy}
@@ -471,20 +472,20 @@ function ChangeLog({ history }: { history: HistoryEntry[] }) {
 
 function SourceFooter({ indicator }: { indicator: Indicator }) {
   return (
-    <div className="mt-8 rounded-lg border border-ink-900/5 bg-ink-900/3 p-4 text-xs text-ink-800/70 space-y-2">
+    <div className="mt-8 rounded-lg border border-fg/5 bg-fg/3 p-4 text-xs text-fg-muted/70 space-y-2">
       <div className="flex justify-between gap-3">
-        <span className="text-ink-800/55">Source</span>
+        <span className="text-fg-muted/70">Source</span>
         <a
           href={indicator.sourceUrl}
           target="_blank"
           rel="noreferrer"
-          className="text-rbi-teal hover:text-rbi-tealDark text-right truncate max-w-[60%]"
+          className="text-accent hover:text-accent-strong text-right truncate max-w-[60%]"
         >
           {indicator.source} ↗
         </a>
       </div>
       <div className="flex justify-between gap-3">
-        <span className="text-ink-800/55">Auto-fetch</span>
+        <span className="text-fg-muted/70">Auto-fetch</span>
         <span className="text-right">{indicator.fetcher ? `yes (${indicator.fetcher})` : "manual"}</span>
       </div>
     </div>

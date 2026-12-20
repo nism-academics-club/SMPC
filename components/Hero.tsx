@@ -1,21 +1,24 @@
 import Image from "next/image";
+import Link from "next/link";
+import { latestMeeting, meetingPath } from "@/lib/meetings";
 
 export function Hero() {
+  const latest = latestMeeting();
   return (
     <section
       id="top"
       className="relative isolate overflow-hidden bg-ink-900 min-h-[88vh] md:min-h-[92vh] flex items-center justify-center"
     >
-      {/* Wide campus view — library + hostels + hills (1920px, ~450KB, original quality) */}
+      {/* Wide campus view: library, hostels and the hills behind */}
       <div className="absolute inset-0 -z-20">
         <Image
           src="/hero/nism-campus.jpg"
           alt="NISM Patalganga campus, library and hostel towers with the Western Ghats behind"
           fill
-          priority
+          preload
+          fetchPriority="high"
+          loading="eager"
           sizes="100vw"
-          quality={100}
-          unoptimized
           className="object-cover"
           style={{ objectPosition: "center 60%" }}
         />
@@ -45,6 +48,24 @@ export function Hero() {
           monetary policy frameworks: a student-led mirror of the RBI&apos;s MPC at the
           National Institute of Securities Markets.
         </p>
+
+        <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row [text-shadow:none]">
+          {latest && (
+            <Link
+              href={meetingPath(latest)}
+              className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-ink-900 shadow-lg transition hover:bg-white/90"
+            >
+              Latest decision: {latest.decision} at {latest.rate}
+              <span aria-hidden>→</span>
+            </Link>
+          )}
+          <a
+            href="#flashcards"
+            className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white ring-1 ring-white/50 backdrop-blur-sm transition hover:bg-white/10"
+          >
+            Live indicators
+          </a>
+        </div>
       </div>
     </section>
   );
