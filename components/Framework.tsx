@@ -19,7 +19,7 @@ export function Framework() {
             Eight steps, one resolution
           </h2>
           <p className="mt-4 text-ink-800/75">
-            Every meeting follows the same structured format the RBI's MPC uses:
+            Every meeting follows the same structured format the RBI&rsquo;s MPC uses:
             presentations, deliberation, vote, resolution. Modelled on Section 45ZB of the
             RBI Act, 1934.
           </p>

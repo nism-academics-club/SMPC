@@ -5,7 +5,6 @@ import { runFetcher } from "@/lib/fetchers";
 import type { IndicatorTrend } from "@/lib/indicators";
 
 export const dynamic = "force-dynamic";
-export const revalidate = 0;
 
 // --- Live overlay for auto-fetched cards ------------------------------------
 // On Vercel the filesystem is read-only, so the scheduler cannot persist new

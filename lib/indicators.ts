@@ -3,13 +3,8 @@ export type IndicatorTrend = "up" | "down" | "flat";
 // Server-side fetcher tags. `lib/fetchers.ts` knows how to run each one.
 export type FetcherTag =
   | "frankfurter-usd-inr"
-  | "fred-FEDFUNDS"
-  | "fred-IND-CPI"
   | "fred-DGS10"
-  | "worldbank-IND-GDP"
-  | "rbi-repo-rate"
-  | "yahoo-NSEI"
-  | "yahoo-BSESN";
+  | "rbi-repo-rate";
 
 // Cadence at which the underlying source actually publishes new data.
 // The scheduler in lib/scheduler.ts maps each to a poll interval.

@@ -14,7 +14,7 @@ export function FacultyAdvisor() {
 
         <div className="mt-10 grid md:grid-cols-12 gap-8 md:gap-12 items-start">
           <div className="md:col-span-4 lg:col-span-3">
-            <div className="relative aspect-[4/5] w-full rounded-xl overflow-hidden bg-ink-900 shadow-card border border-ink-900/5">
+            <div className="relative aspect-4/5 w-full rounded-xl overflow-hidden bg-ink-900 shadow-card border border-ink-900/5">
               <Image
                 src={advisor.photo}
                 alt={advisor.name}

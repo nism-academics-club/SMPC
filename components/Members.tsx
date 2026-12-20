@@ -38,7 +38,7 @@ export function Members() {
                   sizes="(max-width: 768px) 33vw, 17vw"
                   className="object-cover object-[center_15%] group-hover:scale-[1.04] transition-transform duration-500"
                 />
-                <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-ink-900/90 via-ink-900/40 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 h-14 bg-linear-to-t from-ink-900/90 via-ink-900/40 to-transparent" />
               </div>
 
               <div className="p-2.5">
@@ -54,7 +54,7 @@ export function Members() {
         </div>
       </div>
 
-      {openIdx !== null && (
+      {openIdx !== null && members[openIdx] && (
         <MemberModal member={members[openIdx]} onClose={() => setOpenIdx(null)} />
       )}
     </section>
@@ -76,7 +76,7 @@ function MemberModal({ member, onClose }: { member: Member; onClose: () => void 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-ink-900/70 backdrop-blur-sm p-0 md:p-6"
+      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-ink-900/70 backdrop-blur-xs p-0 md:p-6"
       onClick={onClose}
     >
       <div
@@ -85,7 +85,7 @@ function MemberModal({ member, onClose }: { member: Member; onClose: () => void 
         role="dialog"
         aria-modal="true"
       >
-        <div className="relative w-full md:w-2/5 aspect-[4/5] md:aspect-auto bg-ink-900 shrink-0">
+        <div className="relative w-full md:w-2/5 aspect-4/5 md:aspect-auto bg-ink-900 shrink-0">
           <Image
             src={member.photo}
             alt={member.name}

@@ -23,7 +23,7 @@ export function Hero() {
 
       {/* Stronger dark overlay so the white title reads cleanly across the whole frame */}
       <div className="absolute inset-0 -z-10 bg-ink-900/55" />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-ink-900/70 via-ink-900/45 to-ink-900/75" />
+      <div className="absolute inset-0 -z-10 bg-linear-to-b from-ink-900/70 via-ink-900/45 to-ink-900/75" />
       {/* Soft radial vignette focused behind the text block */}
       <div
         className="absolute inset-0 -z-10"
@@ -38,7 +38,7 @@ export function Hero() {
         <h1 className="font-display text-4xl md:text-5xl lg:text-6xl leading-[1.1] tracking-tight text-white">
           Student Monetary Policy
           <br />
-          Committee <span className="gradient-text [text-shadow:none]">(SMPC)</span>
+          Committee <span className="gradient-text text-shadow-none">(SMPC)</span>
         </h1>
         <p className="mt-6 text-base md:text-lg text-white leading-relaxed max-w-2xl mx-auto">
           Simulating central banking, analysing macroeconomic trends, and formulating

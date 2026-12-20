@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 import { indicators } from "@/lib/indicators";
 import { runFetcher } from "@/lib/fetchers";
 import { appendIfChanged, readHistory, writeHistory } from "@/lib/history";
+import { isAuthorizedRefresh } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
-export const revalidate = 0;
 
 type RefreshSummary = {
   id: string;
@@ -58,12 +58,14 @@ async function refresh(): Promise<{ summary: RefreshSummary[]; changedCount: num
   return { summary, changedCount: changed };
 }
 
-export async function GET() {
+async function handle(req: Request) {
+  if (!isAuthorizedRefresh(req)) {
+    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+  }
   const { summary, changedCount } = await refresh();
   return NextResponse.json({ ok: true, changedCount, summary });
 }
 
-export async function POST() {
-  const { summary, changedCount } = await refresh();
-  return NextResponse.json({ ok: true, changedCount, summary });
-}
+// GET is kept for Vercel Cron, which calls GET with `Authorization: Bearer $CRON_SECRET`.
+export const GET = handle;
+export const POST = handle;

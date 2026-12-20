@@ -21,7 +21,7 @@ export function Footer() {
             </span>
           </div>
           <p className="mt-4 text-sm leading-relaxed">
-            A student-run Monetary Policy Committee simulation at the National Institute of Securities Markets, modelled on the RBI's MPC under Section 45ZB of the RBI Act, 1934.
+            A student-run Monetary Policy Committee simulation at the National Institute of Securities Markets, modelled on the RBI&rsquo;s MPC under Section 45ZB of the RBI Act, 1934.
           </p>
         </div>
         <div>
