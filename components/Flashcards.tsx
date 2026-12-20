@@ -78,7 +78,7 @@ function TrendArrow({ trend }: { trend?: IndicatorView["trend"] }) {
         <path d="M3 6l5 6 4-4 5 7V10h-2v1.3l-3-4.2-4 4-3.5-4.2L3 6z" />
       </svg>
     );
-  return <span className="inline-block h-1 w-3 rounded bg-ink-800/40" />;
+  return <span className="inline-block h-1 w-3 rounded-sm bg-ink-800/40" />;
 }
 
 function Card({
@@ -105,7 +105,7 @@ function Card({
           : "border-ink-900/10 hover:border-rbi-teal/60"
       }`}
     >
-      <div className="absolute inset-x-4 top-0 h-1 rounded-full bg-gradient-to-r from-rbi-teal via-sky-400 to-indigo-400" />
+      <div className="absolute inset-x-4 top-0 h-1 rounded-full bg-linear-to-r from-rbi-teal via-sky-400 to-indigo-400" />
 
       <div className="mt-2 flex items-start justify-between gap-2">
         <span
@@ -133,7 +133,7 @@ function Card({
         </div>
       </div>
 
-      <div className="mt-5 rounded-2xl border border-ink-900/10 bg-ink-900/[0.03] p-4">
+      <div className="mt-5 rounded-2xl border border-ink-900/10 bg-ink-900/3 p-4">
         <div className="flex items-end justify-between gap-3">
           <div className="flex items-end gap-2">
             <span
@@ -185,6 +185,18 @@ function Card({
   );
 }
 
+async function fetchIndicators(): Promise<IndicatorView[] | null> {
+  try {
+    const r = await fetch("/api/indicators", { cache: "no-store" });
+    if (!r.ok) return null;
+    const j = (await r.json()) as { indicators?: IndicatorView[] };
+    return Array.isArray(j?.indicators) ? j.indicators : null;
+  } catch (e) {
+    console.warn("[Flashcards] load failed", e);
+    return null;
+  }
+}
+
 export function Flashcards() {
   const [filter, setFilter] = useState<Indicator["category"] | "All">("All");
   const [data, setData] = useState<IndicatorView[]>([]);
@@ -199,29 +211,24 @@ export function Flashcards() {
   const [pulseIds, setPulseIds] = useState<Set<string>>(new Set());
 
   const load = useCallback(async () => {
-    try {
-      const r = await fetch("/api/indicators", { cache: "no-store" });
-      if (!r.ok) return;
-      const j = (await r.json()) as { indicators?: IndicatorView[] };
-      if (Array.isArray(j?.indicators)) setData(j.indicators);
-    } catch (e) {
-      console.warn("[Flashcards] load failed", e);
-    }
+    const list = await fetchIndicators();
+    if (list) setData(list);
+    return list !== null;
   }, []);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let cancelled = false;
+    void fetchIndicators().then((list) => {
+      if (!cancelled && list) setData(list);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Live stream — SSE. Browser EventSource reconnects automatically.
   useEffect(() => {
-    let es: EventSource | null = null;
-    try {
-      es = new EventSource("/api/stream");
-    } catch {
-      setStreamState("disconnected");
-      return;
-    }
+    const es = new EventSource("/api/stream");
 
     const safeJson = <T,>(raw: unknown): T | null => {
       try {
@@ -301,36 +308,22 @@ export function Flashcards() {
     };
 
     return () => {
-      try {
-        es?.close();
-      } catch {
-        // already closed
-      }
+      es.close();
     };
   }, []);
 
+  // Re-pulls the card grid from /api/indicators. Writing new history entries
+  // (/api/refresh) needs the server secret, so it isn't exposed to visitors.
   async function onRefresh() {
     setRefreshing(true);
     setRefreshMsg(null);
     try {
-      const r = await fetch("/api/refresh", { method: "POST" });
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      const j = (await r.json()) as {
-        changedCount?: number;
-        summary?: Array<{ status?: string }>;
-      };
-      const summary = Array.isArray(j?.summary) ? j.summary : [];
-      const fetched = summary.filter((s) => s?.status === "changed" || s?.status === "unchanged").length;
-      const failed = summary.filter((s) => s?.status === "fetch-failed").length;
-      const changed = typeof j?.changedCount === "number" ? j.changedCount : 0;
+      const ok = await load();
       setRefreshMsg(
-        `Scanned ${fetched} live source${fetched === 1 ? "" : "s"}: ${changed} new entr${
-          changed === 1 ? "y" : "ies"
-        } logged${failed ? `, ${failed} unreachable` : ""}.`
+        ok ? `Values reloaded at ${new Date().toLocaleTimeString()}.` : "Reload failed. Try again shortly."
       );
-      await load();
     } catch (e) {
-      setRefreshMsg(`Refresh failed: ${String(e)}`);
+      setRefreshMsg(`Reload failed: ${String(e)}`);
     } finally {
       setRefreshing(false);
     }
@@ -365,7 +358,7 @@ export function Flashcards() {
             </h2>
             <p className="mt-4 max-w-2xl text-ink-800/70">
               The SMPC live indicator stream. The server polls each source at its declared
-              release cadence (live for FX, daily for indices, weekly for the WSS, monthly
+              release cadence (live for FX, daily for bond yields, weekly for the WSS, monthly
               for CPI, etc.) and pushes updates to your browser the instant something
               changes. Click any card for the full change log.
             </p>
@@ -380,12 +373,13 @@ export function Flashcards() {
             </div>
             <div className="mt-2">
               <button
+                type="button"
                 onClick={onRefresh}
                 disabled={refreshing}
                 className="inline-flex items-center gap-2 rounded-md bg-ink-900/5 ring-1 ring-ink-900/15 hover:bg-ink-900/10 disabled:opacity-50 px-3 py-2 text-xs font-medium text-ink-900 transition"
               >
                 <span className="inline-block h-1.5 w-1.5 rounded-full bg-rbi-tealLight" />
-                {refreshing ? "Scanning sources…" : "Force scan now"}
+                {refreshing ? "Reloading…" : "Reload values"}
               </button>
             </div>
             {refreshMsg && <div className="mt-1 text-ink-800/80">{refreshMsg}</div>}

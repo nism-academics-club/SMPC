@@ -43,7 +43,7 @@ export function HistoryModal({ indicatorId, onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-ink-900/70 backdrop-blur-sm p-0 md:p-6"
+      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-ink-900/70 backdrop-blur-xs p-0 md:p-6"
       onClick={onClose}
     >
       <div
@@ -84,7 +84,7 @@ function Header({
 }) {
   const last = history[history.length - 1];
   return (
-    <div className="px-6 md:px-8 pt-6 pb-4 border-b border-ink-900/5 bg-gradient-to-br from-rbi-teal/10 to-transparent">
+    <div className="px-6 md:px-8 pt-6 pb-4 border-b border-ink-900/5 bg-linear-to-br from-rbi-teal/10 to-transparent">
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-[11px] font-semibold tracking-widest text-rbi-teal uppercase">
@@ -164,7 +164,7 @@ function Sparkline({ history }: { history: HistoryEntry[] }) {
 
   if (points.length === 0) {
     return (
-      <div className="mt-6 rounded-lg border border-ink-900/5 bg-ink-900/[0.02] p-6 text-center text-sm text-ink-800/55">
+      <div className="mt-6 rounded-lg border border-ink-900/5 bg-ink-900/2 p-6 text-center text-sm text-ink-800/55">
         This indicator&apos;s values aren&apos;t numeric (event/date or qualitative),
         so a trend chart doesn&apos;t apply. See the change log below.
       </div>
@@ -173,12 +173,15 @@ function Sparkline({ history }: { history: HistoryEntry[] }) {
 
   if (points.length === 1) {
     return (
-      <div className="mt-6 rounded-lg border border-ink-900/5 bg-ink-900/[0.02] p-6 text-center text-sm text-ink-800/55">
-        Only one numeric reading on record so far ({points[0].rawValue}). A trend
+      <div className="mt-6 rounded-lg border border-ink-900/5 bg-ink-900/2 p-6 text-center text-sm text-ink-800/55">
+        Only one numeric reading on record so far ({points[0]?.rawValue}). A trend
         chart will appear after the next release.
       </div>
     );
   }
+
+  const firstPoint = points[0]!;
+  const lastPoint = points[points.length - 1]!;
 
   // SVG layout. Fixed aspect ratio + meet so slopes never get squashed.
   const W = 640;
@@ -206,8 +209,8 @@ function Sparkline({ history }: { history: HistoryEntry[] }) {
   }
   const yRange = yMax - yMin || 1;
 
-  const tMin = points[0].date;
-  const tMax = points[points.length - 1].date;
+  const tMin = firstPoint.date;
+  const tMax = lastPoint.date;
   const tRange = tMax - tMin;
 
   const xAt = (t: number, idx: number) =>
@@ -217,8 +220,8 @@ function Sparkline({ history }: { history: HistoryEntry[] }) {
   const yAt = (v: number) => PAD_T + (1 - (v - yMin) / yRange) * innerH;
 
   // Direction colour. Up = emerald, down = rose, flat = teal.
-  const first = values[0];
-  const last = values[values.length - 1];
+  const first = firstPoint.value;
+  const last = lastPoint.value;
   const trendUp = last > first;
   const trendDown = last < first;
   const stroke = trendUp ? "#10b981" : trendDown ? "#ef4444" : "#0d7c8a";
@@ -232,8 +235,8 @@ function Sparkline({ history }: { history: HistoryEntry[] }) {
     )
     .join(" ");
 
-  const xFirst = xAt(points[0].date, 0);
-  const xLast = xAt(points[points.length - 1].date, points.length - 1);
+  const xFirst = xAt(firstPoint.date, 0);
+  const xLast = xAt(lastPoint.date, points.length - 1);
   const yBottom = PAD_T + innerH;
   const areaPath = `${linePath} L${xLast.toFixed(1)},${yBottom} L${xFirst.toFixed(1)},${yBottom} Z`;
 
@@ -345,6 +348,7 @@ function Sparkline({ history }: { history: HistoryEntry[] }) {
           {/* X tick labels — date of the actual data point */}
           {xTickIdxs.map((idx, k) => {
             const p = points[idx];
+            if (!p) return null;
             const cx = xAt(p.date, idx);
             const anchor =
               k === 0 ? "start" : k === xTickIdxs.length - 1 ? "end" : "middle";
@@ -406,7 +410,7 @@ function ChangeLog({ history }: { history: HistoryEntry[] }) {
   if (!history.length) {
     return (
       <p className="mt-6 text-sm text-ink-800/60">
-        No history logged yet. Run <code className="rounded bg-ink-900/5 px-1.5 py-0.5">POST /api/refresh</code> or update the data manually in <code className="rounded bg-ink-900/5 px-1.5 py-0.5">data/history.json</code>.
+        No history logged yet. Values are added by the authenticated <code className="rounded-sm bg-ink-900/5 px-1.5 py-0.5">/api/refresh</code> job or manually in <code className="rounded-sm bg-ink-900/5 px-1.5 py-0.5">data/history.json</code>.
       </p>
     );
   }
@@ -418,7 +422,7 @@ function ChangeLog({ history }: { history: HistoryEntry[] }) {
         {reversed.map((h, i) => (
           <li key={i} className="relative">
             <span
-              className={`absolute -left-[27px] top-1 inline-flex h-3 w-3 rounded-full ring-4 ring-white ${
+              className={`absolute left-[-27px] top-1 inline-flex h-3 w-3 rounded-full ring-4 ring-white ${
                 h.trend === "up"
                   ? "bg-emerald-500"
                   : h.trend === "down"
@@ -467,7 +471,7 @@ function ChangeLog({ history }: { history: HistoryEntry[] }) {
 
 function SourceFooter({ indicator }: { indicator: Indicator }) {
   return (
-    <div className="mt-8 rounded-lg border border-ink-900/5 bg-ink-900/[0.03] p-4 text-xs text-ink-800/70 space-y-2">
+    <div className="mt-8 rounded-lg border border-ink-900/5 bg-ink-900/3 p-4 text-xs text-ink-800/70 space-y-2">
       <div className="flex justify-between gap-3">
         <span className="text-ink-800/55">Source</span>
         <a
