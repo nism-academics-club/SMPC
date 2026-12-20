@@ -1,6 +1,45 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+@theme {
+  --color-ink-700: #173352;
+  --color-ink-800: #0f2236;
+  --color-ink-900: #0b1726;
+
+  --color-rbi-teal: #0d7c8a;
+  --color-rbi-tealDark: #0a5e69;
+  --color-rbi-tealLight: #1ea0b1;
+  --color-rbi-gold: #c9a961;
+
+  --font-sans: ui-sans-serif, system-ui, Segoe UI, Roboto, sans-serif;
+  --font-display: Georgia, ui-serif, serif;
+
+  --shadow-card:
+    0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px -8px rgba(15, 23, 42, 0.12);
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+
+  /* Tailwind v4 dropped the pointer cursor on buttons; keep the v3 behaviour. */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
 
 :root {
   color-scheme: light;

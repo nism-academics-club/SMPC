@@ -147,7 +147,7 @@ export function Meetings() {
         </p>
       </div>
 
-      {openIdx !== null && (
+      {openIdx !== null && meetings[openIdx] && (
         <MeetingModal meeting={meetings[openIdx]} onClose={() => setOpenIdx(null)} />
       )}
     </section>
@@ -176,7 +176,7 @@ function MeetingModal({ meeting, onClose }: { meeting: Meeting; onClose: () => v
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-ink-900/70 backdrop-blur-sm p-0 md:p-6"
+      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-ink-900/70 backdrop-blur-xs p-0 md:p-6"
       onClick={onClose}
     >
       <div
@@ -185,7 +185,7 @@ function MeetingModal({ meeting, onClose }: { meeting: Meeting; onClose: () => v
         role="dialog"
         aria-modal="true"
       >
-        <div className="px-6 md:px-8 pt-6 pb-4 border-b border-ink-900/5 bg-gradient-to-br from-rbi-teal/10 to-transparent">
+        <div className="px-6 md:px-8 pt-6 pb-4 border-b border-ink-900/5 bg-linear-to-br from-rbi-teal/10 to-transparent">
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="text-[11px] font-semibold tracking-widest text-rbi-teal uppercase">
@@ -326,7 +326,7 @@ function MeetingModal({ meeting, onClose }: { meeting: Meeting; onClose: () => v
                 {meeting.dataPoints.map((d) => (
                   <div
                     key={d.label}
-                    className="rounded-lg border border-ink-900/5 bg-ink-900/[0.02] px-3 py-2.5"
+                    className="rounded-lg border border-ink-900/5 bg-ink-900/2 px-3 py-2.5"
                   >
                     <p className="text-[10px] uppercase tracking-wider text-ink-800/55">{d.label}</p>
                     <p className="mt-1 font-display text-lg text-ink-900">{d.value}</p>
@@ -380,7 +380,7 @@ function MeetingModal({ meeting, onClose }: { meeting: Meeting; onClose: () => v
           {meeting.documentUrl && (
             <section className="mt-8">
               <p className="text-xs uppercase tracking-widest text-ink-800/55">Full Official Minutes</p>
-              <div className="mt-3 overflow-hidden rounded-lg border border-ink-900/10 bg-ink-900/[0.02]">
+              <div className="mt-3 overflow-hidden rounded-lg border border-ink-900/10 bg-ink-900/2">
                 <object
                   data={meeting.documentUrl}
                   type="application/pdf"

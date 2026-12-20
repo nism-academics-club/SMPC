@@ -11,20 +11,19 @@ type Props = {
 type State = { err: Error | null };
 
 export class ErrorBoundary extends React.Component<Props, State> {
-  state: State = { err: null };
+  override state: State = { err: null };
 
   static getDerivedStateFromError(err: Error): State {
     return { err };
   }
 
-  componentDidCatch(err: Error, info: React.ErrorInfo): void {
-    // eslint-disable-next-line no-console
+  override componentDidCatch(err: Error, info: React.ErrorInfo): void {
     console.error(`[ErrorBoundary${this.props.section ? `:${this.props.section}` : ""}]`, err, info);
   }
 
   reset = () => this.setState({ err: null });
 
-  render() {
+  override render() {
     if (this.state.err) {
       if (this.props.fallback) return this.props.fallback;
       return (
@@ -32,7 +31,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
           <p className="text-sm font-semibold text-rose-600">
             Something went wrong rendering this section.
           </p>
-          <p className="mt-2 text-xs text-ink-800/60 break-words">
+          <p className="mt-2 text-xs text-ink-800/60 wrap-break-word">
             {this.state.err.message}
           </p>
           <button

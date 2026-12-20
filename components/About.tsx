@@ -25,12 +25,12 @@ export function About() {
             </h2>
             <p className="mt-6 text-ink-800/80 leading-relaxed">
               The Student Monetary Policy Committee is a student-led body at NISM that mirrors the
-              functioning of the Reserve Bank of India's Monetary Policy Committee. It
+              functioning of the Reserve Bank of India&rsquo;s Monetary Policy Committee. It
               analyses real economic indicators to debate and determine the ideal stance
               on monetary policy: repo rates, liquidity, and policy guidance.
             </p>
             <p className="mt-4 text-ink-800/80 leading-relaxed">
-              Constituted under the same six-member structure as the RBI's MPC, the
+              Constituted under the same six-member structure as the RBI&rsquo;s MPC, the
               committee meets bi-monthly, publishes minutes within three days, and
               releases an SMPC-vs-Actual RBI comparison a week after the official
               decision.
@@ -65,7 +65,7 @@ export function About() {
               ))}
             </div>
 
-            <div className="mt-6 rounded-xl border border-ink-900/10 bg-gradient-to-br from-rbi-teal/5 to-transparent p-6">
+            <div className="mt-6 rounded-xl border border-ink-900/10 bg-linear-to-br from-rbi-teal/5 to-transparent p-6">
               <p className="text-xs uppercase tracking-widest text-ink-800/60">How the meeting cycle works</p>
               <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                 {[
