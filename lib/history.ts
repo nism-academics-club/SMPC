@@ -1,8 +1,12 @@
-import { promises as fs } from "fs";
-import path from "path";
+import { and, asc, desc, eq, getTableColumns, sql } from "drizzle-orm";
+import seedHistory from "@/data/history.json";
+import { getDb } from "./db";
+import { indicatorEntries, type IndicatorEntryRow } from "./db/schema";
 import type { IndicatorTrend } from "./indicators";
 
 export type HistoryEntry = {
+  /** Database row id. Absent when serving the read-only history.json fallback. */
+  entryId?: number;
   value: string;
   asOf: string;
   change?: string;
@@ -14,59 +18,176 @@ export type HistoryEntry = {
 
 export type HistoryStore = Record<string, HistoryEntry[]>;
 
-const FILE = path.join(process.cwd(), "data", "history.json");
+export type LatestSummary = { latest: HistoryEntry; count: number };
 
-export async function readHistory(): Promise<HistoryStore> {
-  try {
-    const raw = await fs.readFile(FILE, "utf8");
-    return JSON.parse(raw) as HistoryStore;
-  } catch {
-    return {};
+export class DatabaseNotConfiguredError extends Error {
+  constructor() {
+    super("DATABASE_URL is not set, so values can't be saved.");
   }
 }
 
-export async function writeHistory(store: HistoryStore): Promise<void> {
-  await fs.mkdir(path.dirname(FILE), { recursive: true });
-  await fs.writeFile(FILE, JSON.stringify(store, null, 2), "utf8");
+function toEntry(row: IndicatorEntryRow): HistoryEntry {
+  return {
+    entryId: row.id,
+    value: row.value,
+    asOf: row.asOf,
+    change: row.change ?? undefined,
+    trend: row.trend ?? undefined,
+    note: row.note,
+    fetchedAt: row.fetchedAt.toISOString(),
+    fetchedBy: row.fetchedBy,
+  };
 }
 
-export function latest(store: HistoryStore, id: string): HistoryEntry | undefined {
-  const arr = store[id];
-  return arr && arr.length ? arr[arr.length - 1] : undefined;
-}
+// Read-only fallback for local development without a database.
+const fileStore = seedHistory as HistoryStore;
 
-// Append a new history entry only if the value actually changed vs the previous entry.
-// Returns true if a new entry was appended.
-export function appendIfChanged(
-  store: HistoryStore,
-  id: string,
-  entry: HistoryEntry
-): boolean {
-  const arr = (store[id] ||= []);
-  const prev = arr[arr.length - 1];
-  if (prev && prev.value === entry.value) {
-    // Only refresh fetchedAt + asOf so the card shows "we checked".
-    prev.fetchedAt = entry.fetchedAt;
-    return false;
-  }
-  if (prev) {
-    const delta = numericDelta(prev.value, entry.value);
-    if (delta) {
-      entry.change = delta.text;
-      entry.trend = delta.trend;
+/** Latest entry and entry count for every indicator that has any history. */
+export async function getLatestAll(): Promise<Map<string, LatestSummary>> {
+  const db = getDb();
+  const out = new Map<string, LatestSummary>();
+
+  if (!db) {
+    for (const [id, arr] of Object.entries(fileStore)) {
+      const last = arr.at(-1);
+      if (last) out.set(id, { latest: last, count: arr.length });
     }
+    return out;
   }
-  arr.push(entry);
-  return true;
+
+  const ranked = db
+    .select({
+      ...getTableColumns(indicatorEntries),
+      rn: sql<number>`row_number() over (partition by ${indicatorEntries.indicatorId} order by ${indicatorEntries.id} desc)`.as("rn"),
+      total: sql<number>`(count(*) over (partition by ${indicatorEntries.indicatorId}))::int`.as("total"),
+    })
+    .from(indicatorEntries)
+    .as("ranked");
+
+  const rows = await db.select().from(ranked).where(eq(ranked.rn, 1));
+  for (const row of rows) {
+    out.set(row.indicatorId, { latest: toEntry(row), count: Number(row.total) });
+  }
+  return out;
 }
 
-function numericDelta(prev: string, next: string): { text: string; trend: IndicatorTrend } | null {
+/** Full change log for one indicator, oldest first. */
+export async function getHistory(indicatorId: string): Promise<HistoryEntry[]> {
+  const db = getDb();
+  if (!db) return fileStore[indicatorId] ?? [];
+  const rows = await db
+    .select()
+    .from(indicatorEntries)
+    .where(eq(indicatorEntries.indicatorId, indicatorId))
+    .orderBy(asc(indicatorEntries.id));
+  return rows.map(toEntry);
+}
+
+type NewEntry = {
+  value: string;
+  asOf: string;
+  note: string;
+  change?: string;
+  trend?: IndicatorTrend;
+  fetchedAt?: Date;
+};
+
+/**
+ * Records a value from an automatic fetcher. Appends a new entry only when the
+ * value differs from the latest one; otherwise just stamps the latest entry
+ * with the new check time and as-of label, so the card shows it was checked.
+ */
+export async function recordFetched(
+  indicatorId: string,
+  entry: Omit<NewEntry, "change" | "trend">,
+): Promise<{ changed: boolean; prev?: string }> {
+  const db = getDb();
+  if (!db) throw new DatabaseNotConfiguredError();
+  const fetchedAt = entry.fetchedAt ?? new Date();
+
+  return db.transaction(async (tx) => {
+    // Serialise concurrent refreshes of the same indicator.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${indicatorId}))`);
+
+    const [prev] = await tx
+      .select()
+      .from(indicatorEntries)
+      .where(eq(indicatorEntries.indicatorId, indicatorId))
+      .orderBy(desc(indicatorEntries.id))
+      .limit(1);
+
+    if (prev && prev.value === entry.value) {
+      await tx
+        .update(indicatorEntries)
+        .set({ fetchedAt, asOf: entry.asOf })
+        .where(eq(indicatorEntries.id, prev.id));
+      return { changed: false, prev: prev.value };
+    }
+
+    const delta = prev ? numericDelta(prev.value, entry.value) : null;
+    await tx.insert(indicatorEntries).values({
+      indicatorId,
+      value: entry.value,
+      asOf: entry.asOf,
+      note: entry.note,
+      change: delta?.text,
+      trend: delta?.trend,
+      fetchedAt,
+      fetchedBy: "auto",
+    });
+    return { changed: true, prev: prev?.value };
+  });
+}
+
+/**
+ * Appends a manually logged value. When change/trend are left out they are
+ * computed against the previous entry.
+ */
+export async function appendManual(indicatorId: string, entry: NewEntry): Promise<HistoryEntry> {
+  const db = getDb();
+  if (!db) throw new DatabaseNotConfiguredError();
+
+  const [prev] = await db
+    .select({ value: indicatorEntries.value })
+    .from(indicatorEntries)
+    .where(eq(indicatorEntries.indicatorId, indicatorId))
+    .orderBy(desc(indicatorEntries.id))
+    .limit(1);
+
+  const delta = prev && entry.change === undefined ? numericDelta(prev.value, entry.value) : null;
+  const [row] = await db
+    .insert(indicatorEntries)
+    .values({
+      indicatorId,
+      value: entry.value,
+      asOf: entry.asOf,
+      note: entry.note,
+      change: entry.change ?? delta?.text,
+      trend: entry.trend ?? delta?.trend,
+      fetchedAt: entry.fetchedAt ?? new Date(),
+      fetchedBy: "manual",
+    })
+    .returning();
+  return toEntry(row!);
+}
+
+/** Deletes one entry of an indicator, for correcting a mistaken log. */
+export async function deleteEntry(indicatorId: string, entryId: number): Promise<boolean> {
+  const db = getDb();
+  if (!db) throw new DatabaseNotConfiguredError();
+  const rows = await db
+    .delete(indicatorEntries)
+    .where(and(eq(indicatorEntries.indicatorId, indicatorId), eq(indicatorEntries.id, entryId)))
+    .returning({ id: indicatorEntries.id });
+  return rows.length > 0;
+}
+
+export function numericDelta(prev: string, next: string): { text: string; trend: IndicatorTrend } | null {
   const p = parseFloat(prev.replace(/[, ]/g, ""));
   const n = parseFloat(next.replace(/[, ]/g, ""));
   if (Number.isNaN(p) || Number.isNaN(n)) return null;
   const diff = n - p;
-  if (diff === 0) return { text: "Unchanged", trend: "flat" };
+  if (Math.abs(diff) < 1e-9) return { text: "Unchanged", trend: "flat" };
   const sign = diff > 0 ? "+" : "";
-  const text = `${sign}${diff.toFixed(2)} vs prev`;
-  return { text, trend: diff > 0 ? "up" : "down" };
+  return { text: `${sign}${diff.toFixed(2)} vs prev`, trend: diff > 0 ? "up" : "down" };
 }

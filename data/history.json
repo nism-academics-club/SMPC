@@ -10,7 +10,7 @@
     {
       "value": "3.00",
       "asOf": "RBI, as of August 2026 review",
-      "note": "Cash Reserve Ratio held at 3.00% of NDTL. Reserve ratios were left unchanged at the 3 to 5 August 2026 MPC review alongside the repo rate (5.25%) and the operating corridor (SDF 5.00% / MSF and Bank Rate 5.50%), with liquidity management continuing through SDF and VRRR operations against a system surplus of roughly â‚¹1.3 to 1.4 lakh crore.",
+      "note": "Cash Reserve Ratio held at 3.00% of NDTL. Reserve ratios were left unchanged at the 3 to 5 August 2026 MPC review alongside the repo rate (5.25%) and the operating corridor (SDF 5.00% / MSF and Bank Rate 5.50%), with liquidity management continuing through SDF and VRRR operations against a system surplus of roughly ₹1.3 to 1.4 lakh crore.",
       "change": "Unchanged",
       "trend": "flat",
       "fetchedAt": "2026-08-05T05:00:00.000Z",
@@ -210,7 +210,7 @@
     {
       "value": "4.20",
       "asOf": "Jun 2026 print",
-      "note": "Core CPI (excluding food and fuel) rose to about 4.20% YoY in June 2026 from 3.80% in May, moving above the RBI's 4% headline target midpoint for the first time this cycle. The increase is heavily driven by precious metals: core-core inflation, which also strips out gold and silver, rose far more modestly to about 2.90% from 2.40%. That split matters for policy â€” underlying demand-driven price pressure remains contained even as the headline core measure crosses 4%. MoSPI does not publish an official core series, so estimates vary by methodology (CEIC puts June core at 3.89%).",
+      "note": "Core CPI (excluding food and fuel) rose to about 4.20% YoY in June 2026 from 3.80% in May, moving above the RBI's 4% headline target midpoint for the first time this cycle. The increase is heavily driven by precious metals: core-core inflation, which also strips out gold and silver, rose far more modestly to about 2.90% from 2.40%. That split matters for policy — underlying demand-driven price pressure remains contained even as the headline core measure crosses 4%. MoSPI does not publish an official core series, so estimates vary by methodology (CEIC puts June core at 3.89%).",
       "change": "+0.35 vs prev",
       "trend": "up",
       "fetchedAt": "2026-08-03T12:00:00.000Z",
@@ -237,7 +237,7 @@
     {
       "value": "7.8",
       "asOf": "Q3 FY26 (NSO, 27 Feb 2026)",
-      "note": "Real GDP Q3 FY26 = â‚¹84.54 lakh crore vs â‚¹78.41 lakh crore in Q3 FY25, growth 7.8%. First release under the revised 2022-23 base year series. Nominal GDP grew 8.9%.",
+      "note": "Real GDP Q3 FY26 = ₹84.54 lakh crore vs ₹78.41 lakh crore in Q3 FY25, growth 7.8%. First release under the revised 2022-23 base year series. Nominal GDP grew 8.9%.",
       "change": "+0.60 vs prev",
       "trend": "up",
       "fetchedAt": "2026-02-27T11:30:00.000Z",
@@ -273,7 +273,7 @@
     {
       "value": "6.7",
       "asOf": "RBI projection for FY27 (Aug 2026 MPC)",
-      "note": "The RBI raised its FY27 real GDP growth projection to 6.7% at the August 2026 review, from 6.6% in June, with a quarterly path of Q1 7.0%, Q2 6.4%, Q3 6.5% and Q4 6.8%. The upgrade reflects hard activity data running ahead of survey sentiment â€” June IIP at a 23-month high of 7.3%, July GST up 15.4% YoY to â‚¹2.11 lakh crore and core infrastructure output at a five-month high of 5.0% â€” even as the flash Composite PMI fell to 54.3 from 57.1 and Services to 53.1. Growth is no longer the binding constraint on policy; inflation is.",
+      "note": "The RBI raised its FY27 real GDP growth projection to 6.7% at the August 2026 review, from 6.6% in June, with a quarterly path of Q1 7.0%, Q2 6.4%, Q3 6.5% and Q4 6.8%. The upgrade reflects hard activity data running ahead of survey sentiment — June IIP at a 23-month high of 7.3%, July GST up 15.4% YoY to ₹2.11 lakh crore and core infrastructure output at a five-month high of 5.0% — even as the flash Composite PMI fell to 54.3 from 57.1 and Services to 53.1. Growth is no longer the binding constraint on policy; inflation is.",
       "change": "+0.10 vs prev",
       "trend": "up",
       "fetchedAt": "2026-08-05T05:00:00.000Z",
@@ -318,7 +318,7 @@
     {
       "value": "7.3",
       "asOf": "Jun 2026 (new 2022-23 base series)",
-      "note": "Index of Industrial Production rose 7.3% YoY in June 2026 (MoSPI, released 31 July), well above the ~6% consensus and a sharp pickup from a revised 5.1% in May â€” the strongest industrial expansion since July 2024, a 23-month high. The index stood at 123.1 against 114.7 in June 2025. Manufacturing grew 7.8% and electricity & gas supply surged 10.6%; 19 of 23 NIC 2-digit manufacturing groups expanded, led by electrical equipment (+34.0%), motor vehicles and trailers (+17.5%) and food products (+10.8%). Read alongside the softer July PMI of 53.5, hard activity data are running ahead of survey sentiment.",
+      "note": "Index of Industrial Production rose 7.3% YoY in June 2026 (MoSPI, released 31 July), well above the ~6% consensus and a sharp pickup from a revised 5.1% in May — the strongest industrial expansion since July 2024, a 23-month high. The index stood at 123.1 against 114.7 in June 2025. Manufacturing grew 7.8% and electricity & gas supply surged 10.6%; 19 of 23 NIC 2-digit manufacturing groups expanded, led by electrical equipment (+34.0%), motor vehicles and trailers (+17.5%) and food products (+10.8%). Read alongside the softer July PMI of 53.5, hard activity data are running ahead of survey sentiment.",
       "change": "+2.20 vs prev",
       "trend": "up",
       "fetchedAt": "2026-08-03T12:00:00.000Z",
@@ -399,7 +399,7 @@
     {
       "value": "6.78",
       "asOf": "CCIL, 31 Jul 2026",
-      "note": "Benchmark 10-year G-Sec yield at about 6.78% on 31 July 2026. Yields eased into month-end â€” the 10Y touched a two-week low near 6.77% on 29 July after three straight sessions of gains, helped by softer crude and a pullback in US Treasuries â€” before steadying ahead of the â‚¹340 billion benchmark auction and the 3-5 August MPC. The India-US 10Y spread has compressed to roughly 210 bps with the US 10Y at 4.68%, the narrowest in months, which dulls the relative carry on INR debt even as FPIs turned net buyers in July.",
+      "note": "Benchmark 10-year G-Sec yield at about 6.78% on 31 July 2026. Yields eased into month-end — the 10Y touched a two-week low near 6.77% on 29 July after three straight sessions of gains, helped by softer crude and a pullback in US Treasuries — before steadying ahead of the ₹340 billion benchmark auction and the 3-5 August MPC. The India-US 10Y spread has compressed to roughly 210 bps with the US 10Y at 4.68%, the narrowest in months, which dulls the relative carry on INR debt even as FPIs turned net buyers in July.",
       "change": "+0.03 vs prev",
       "trend": "up",
       "fetchedAt": "2026-08-03T12:00:00.000Z",
@@ -418,15 +418,15 @@
   "usd-inr": [
     {
       "value": "86.20",
-      "asOf": "ECB reference Â· 2026-02-15",
+      "asOf": "ECB reference · 2026-02-15",
       "note": "Rupee stable around the 86 handle on FII inflows after a brief Feb rebound.",
       "fetchedAt": "2026-02-15T15:00:00.000Z",
       "fetchedBy": "auto"
     },
     {
       "value": "88.45",
-      "asOf": "ECB reference Â· 2026-03-31",
-      "note": "Sharp depreciation through March amid record FII outflows of â‚¹1.17 lakh crore.",
+      "asOf": "ECB reference · 2026-03-31",
+      "note": "Sharp depreciation through March amid record FII outflows of ₹1.17 lakh crore.",
       "change": "+2.25 vs prev",
       "trend": "up",
       "fetchedAt": "2026-03-31T15:00:00.000Z",
@@ -434,7 +434,7 @@
     },
     {
       "value": "92.10",
-      "asOf": "ECB reference Â· 2026-04-30",
+      "asOf": "ECB reference · 2026-04-30",
       "note": "Continued INR weakness on dollar strength, West Asia tensions and FII selling.",
       "change": "+3.65 vs prev",
       "trend": "up",
@@ -443,7 +443,7 @@
     },
     {
       "value": "95.69",
-      "asOf": "ECB reference Â· 2026-05-27",
+      "asOf": "ECB reference · 2026-05-27",
       "note": "USD/INR closing reference rate published by the European Central Bank for 2026-05-27. RBI intervention has slowed but not halted the depreciation.",
       "change": "+3.59 vs prev",
       "trend": "up",
@@ -452,7 +452,7 @@
     },
     {
       "value": "95.70",
-      "asOf": "ECB reference Â· 2026-05-28",
+      "asOf": "ECB reference · 2026-05-28",
       "note": "USD/INR closing reference rate published by the European Central Bank for 2026-05-28.",
       "fetchedAt": "2026-05-29T11:39:23.689Z",
       "fetchedBy": "auto",
@@ -461,7 +461,7 @@
     },
     {
       "value": "94.99",
-      "asOf": "ECB reference Â· 2026-06-01",
+      "asOf": "ECB reference · 2026-06-01",
       "note": "USD/INR closing reference rate published by the European Central Bank for 2026-06-01.",
       "fetchedAt": "2026-06-02T07:04:01.733Z",
       "fetchedBy": "auto",
@@ -470,7 +470,7 @@
     },
     {
       "value": "95.71",
-      "asOf": "ECB reference Â· 2026-06-03",
+      "asOf": "ECB reference · 2026-06-03",
       "note": "USD/INR closing reference rate published by the European Central Bank for 2026-06-03.",
       "fetchedAt": "2026-06-04T11:41:57.454Z",
       "fetchedBy": "auto",
@@ -581,7 +581,7 @@
     {
       "value": "-35,962",
       "asOf": "NSDL, Jan 2026 (net equity)",
-      "note": "January 2026 saw withdrawals of â‚¹35,962 crore on rupee weakness and US yield spikes.",
+      "note": "January 2026 saw withdrawals of ₹35,962 crore on rupee weakness and US yield spikes.",
       "fetchedAt": "2026-02-01T11:30:00.000Z",
       "fetchedBy": "manual"
     },
@@ -595,7 +595,7 @@
     {
       "value": "-1,17,000",
       "asOf": "NSDL, Mar 2026 (net equity)",
-      "note": "Record monthly outflow of â‚¹1.17 lakh crore on EM derating, dollar strength and West Asia geopolitical risk.",
+      "note": "Record monthly outflow of ₹1.17 lakh crore on EM derating, dollar strength and West Asia geopolitical risk.",
       "fetchedAt": "2026-04-01T11:30:00.000Z",
       "fetchedBy": "manual"
     },
@@ -609,7 +609,7 @@
     {
       "value": "-2,10,000",
       "asOf": "NSDL, equity YTD through 8 May 2026",
-      "note": "Cumulative FII outflows of nearly â‚¹2.1 lakh crore YTD, the worst yearly start since 1993. Drivers: West Asia tensions, crude prices, USD strength, US yields, rupee weakness, valuations.",
+      "note": "Cumulative FII outflows of nearly ₹2.1 lakh crore YTD, the worst yearly start since 1993. Drivers: West Asia tensions, crude prices, USD strength, US yields, rupee weakness, valuations.",
       "change": "Cumulative YTD",
       "trend": "down",
       "fetchedAt": "2026-05-09T11:30:00.000Z",
@@ -618,7 +618,7 @@
     {
       "value": "-32,963",
       "asOf": "NSDL, May 2026 (net equity)",
-      "note": "FPIs pulled a net â‚¹32,963 crore from Indian equities in May 2026, the third straight month of net selling. Smaller than April's â‚¹60,847 crore and March's record â‚¹1,17,775 crore outflow. Drivers: West Asia tensions, high crude, and a global fund shift to AI markets. 2026 YTD equity outflows now total â‚¹2,24,932 crore.",
+      "note": "FPIs pulled a net ₹32,963 crore from Indian equities in May 2026, the third straight month of net selling. Smaller than April's ₹60,847 crore and March's record ₹1,17,775 crore outflow. Drivers: West Asia tensions, high crude, and a global fund shift to AI markets. 2026 YTD equity outflows now total ₹2,24,932 crore.",
       "change": "May net sell",
       "trend": "down",
       "fetchedAt": "2026-06-01T11:30:00.000Z",
@@ -627,7 +627,7 @@
     {
       "value": "+6,178",
       "asOf": "NSDL, Jun 2026 (equity + debt)",
-      "note": "Combined net FPI investment of about +â‚¹6,178 crore in June 2026 â€” a net INFLOW once debt is included, despite the headline equity exodus. Equity saw â‚¹49,340 crore of selling ($5.16 B) while the debt segment took in â‚¹55,518 crore ($5.8 B), led by â‚¹30,620 crore under the general limit and â‚¹21,652 crore through the Fully Accessible Route, on the back of RBI and government measures that improved bond demand. Restated: this entry previously logged -49,341 on an equity-only basis, which inverted the sign of the true external portfolio flow for the month. For the first half of 2026, equity outflows totalled â‚¹2.74 lakh crore ($29.28 B) against debt inflows of â‚¹63,784 crore ($6.8 B).",
+      "note": "Combined net FPI investment of about +₹6,178 crore in June 2026 — a net INFLOW once debt is included, despite the headline equity exodus. Equity saw ₹49,340 crore of selling ($5.16 B) while the debt segment took in ₹55,518 crore ($5.8 B), led by ₹30,620 crore under the general limit and ₹21,652 crore through the Fully Accessible Route, on the back of RBI and government measures that improved bond demand. Restated: this entry previously logged -49,341 on an equity-only basis, which inverted the sign of the true external portfolio flow for the month. For the first half of 2026, equity outflows totalled ₹2.74 lakh crore ($29.28 B) against debt inflows of ₹63,784 crore ($6.8 B).",
       "change": "Debt offset equity",
       "trend": "up",
       "fetchedAt": "2026-08-03T15:00:00.000Z",
@@ -636,7 +636,7 @@
     {
       "value": "+40,031",
       "asOf": "NSDL, Jul 2026 (equity + debt)",
-      "note": "Net FPI investment of â‚¹40,031 crore across all asset classes in July 2026 â€” the strongest monthly inflow of calendar 2026. Equity turned net buyer at +â‚¹20,200 crore, the first positive equity month since February (+â‚¹22,615 crore), after four straight months of selling: â‚¹49,340 crore in June, â‚¹32,963 crore in May, â‚¹60,847 crore in April and â‚¹1.18 lakh crore in March. Within equity, â‚¹6,731 crore came through the secondary market and â‚¹13,467 crore through primary issuance. Debt continued to carry the flow, with roughly â‚¹29,212 crore under the general route. The rebound tracks the stabilised rupee near 95.3 and firmer reserves, and it is the clearest external-sector improvement since the June review. On an equity-only basis FPIs remain net sellers of about â‚¹2.54 lakh crore for the calendar year to date.",
+      "note": "Net FPI investment of ₹40,031 crore across all asset classes in July 2026 — the strongest monthly inflow of calendar 2026. Equity turned net buyer at +₹20,200 crore, the first positive equity month since February (+₹22,615 crore), after four straight months of selling: ₹49,340 crore in June, ₹32,963 crore in May, ₹60,847 crore in April and ₹1.18 lakh crore in March. Within equity, ₹6,731 crore came through the secondary market and ₹13,467 crore through primary issuance. Debt continued to carry the flow, with roughly ₹29,212 crore under the general route. The rebound tracks the stabilised rupee near 95.3 and firmer reserves, and it is the clearest external-sector improvement since the June review. On an equity-only basis FPIs remain net sellers of about ₹2.54 lakh crore for the calendar year to date.",
       "change": "+33,853 vs prev",
       "trend": "up",
       "fetchedAt": "2026-08-03T15:00:00.000Z",
@@ -672,7 +672,7 @@
     {
       "value": "1.74",
       "asOf": "May 2026 (RBI ops, CEIC)",
-      "note": "Banking system in SURPLUS of about â‚¹1.74 lakh crore in May 2026. CEIC 'RBI Operations: Net Liquidity Injected' was around -â‚¹1.74 lakh crore (a negative injection means the RBI was net absorbing, i.e. the system was a net lender to the RBI). Corroborated by a system surplus of â‚¹1.5 to 1.8 trillion on 19 to 20 May and the WACR at 5.21 to 5.24%, below the 5.25% repo and near the SDF floor. RBI ran VRRR auctions to absorb the excess.",
+      "note": "Banking system in SURPLUS of about ₹1.74 lakh crore in May 2026. CEIC 'RBI Operations: Net Liquidity Injected' was around -₹1.74 lakh crore (a negative injection means the RBI was net absorbing, i.e. the system was a net lender to the RBI). Corroborated by a system surplus of ₹1.5 to 1.8 trillion on 19 to 20 May and the WACR at 5.21 to 5.24%, below the 5.25% repo and near the SDF floor. RBI ran VRRR auctions to absorb the excess.",
       "change": "+1.14 vs prev",
       "trend": "up",
       "fetchedAt": "2026-05-26T11:30:00.000Z",
@@ -681,7 +681,7 @@
     {
       "value": "0.86",
       "asOf": "Jul 2026 (RBI ops)",
-      "note": "Liquidity surplus narrowed sharply from May's â‚¹1.74 lakh crore. Mid-June advance-tax and GST outflows briefly pushed the system into deficit (first time in three months), prompting the RBI to inject â‚¹72,300 crore via VRR auctions on 17 June. By 1 July surplus had rebuilt: the RBI net absorbed about â‚¹86,468 crore (a surplus of roughly â‚¹0.86 lakh crore) via SDF and VRRR, keeping the WACR near 5.23%, just under the 5.25% repo. (Convention: negative = deficit, positive = surplus.)",
+      "note": "Liquidity surplus narrowed sharply from May's ₹1.74 lakh crore. Mid-June advance-tax and GST outflows briefly pushed the system into deficit (first time in three months), prompting the RBI to inject ₹72,300 crore via VRR auctions on 17 June. By 1 July surplus had rebuilt: the RBI net absorbed about ₹86,468 crore (a surplus of roughly ₹0.86 lakh crore) via SDF and VRRR, keeping the WACR near 5.23%, just under the 5.25% repo. (Convention: negative = deficit, positive = surplus.)",
       "change": "-0.88 vs prev",
       "trend": "down",
       "fetchedAt": "2026-07-01T11:30:00.000Z",
@@ -690,7 +690,7 @@
     {
       "value": "1.35",
       "asOf": "RBI, late Jul 2026 (avg daily surplus)",
-      "note": "System liquidity in surplus of about â‚¹1.3 to â‚¹1.4 lakh crore through late July 2026, with the RBI absorbing via the SDF and VRRR. That is broadly in line with the â‚¹1.74 lakh crore surplus tracked in May, so the character of liquidity conditions is unchanged since the June review â€” liquidity, not the policy rate, continues to do the easing. Single-day readings run well above the average: the 31 July Money Market Operations statement showed net absorption of â‚¹2.33 lakh crore, of which â‚¹2,44,708 crore sat in 1-day SDF at 5.00%. The distinction matters â€” the daily print is noisy around month-end, the ~â‚¹1.35 lakh crore average is the policy-relevant number.",
+      "note": "System liquidity in surplus of about ₹1.3 to ₹1.4 lakh crore through late July 2026, with the RBI absorbing via the SDF and VRRR. That is broadly in line with the ₹1.74 lakh crore surplus tracked in May, so the character of liquidity conditions is unchanged since the June review — liquidity, not the policy rate, continues to do the easing. Single-day readings run well above the average: the 31 July Money Market Operations statement showed net absorption of ₹2.33 lakh crore, of which ₹2,44,708 crore sat in 1-day SDF at 5.00%. The distinction matters — the daily print is noisy around month-end, the ~₹1.35 lakh crore average is the policy-relevant number.",
       "change": "+0.49 vs prev",
       "trend": "up",
       "fetchedAt": "2026-08-03T14:00:00.000Z",
@@ -715,7 +715,7 @@
     {
       "value": "15.0",
       "asOf": "RBI WSS, fortnight ended 15 Apr 2026",
-      "note": "Bank credit grew ~15% YoY in the fortnight ended 15 April 2026; total outstanding credit at â‚¹209.21 trillion. Slight moderation off FY26-end peak as banks tightened underwriting.",
+      "note": "Bank credit grew ~15% YoY in the fortnight ended 15 April 2026; total outstanding credit at ₹209.21 trillion. Slight moderation off FY26-end peak as banks tightened underwriting.",
       "change": "-2.10 vs prev",
       "trend": "down",
       "fetchedAt": "2026-04-25T11:30:00.000Z",
@@ -724,7 +724,7 @@
     {
       "value": "18.6",
       "asOf": "RBI, fortnight ended 27 Jun 2026",
-      "note": "Bank credit growth accelerated to a two-year high of 18.6% YoY in the fortnight ended 27 June 2026 (17.7% in the fortnight to 15 June), as deposits also rose over â‚¹7 trillion. Services credit led at +20.4% YoY, industry +17.5%, retail +15.4% and agriculture +14.9%. A notable pickup versus the April lull, signalling firmer credit demand into H1 FY27.",
+      "note": "Bank credit growth accelerated to a two-year high of 18.6% YoY in the fortnight ended 27 June 2026 (17.7% in the fortnight to 15 June), as deposits also rose over ₹7 trillion. Services credit led at +20.4% YoY, industry +17.5%, retail +15.4% and agriculture +14.9%. A notable pickup versus the April lull, signalling firmer credit demand into H1 FY27.",
       "change": "+3.60 vs prev",
       "trend": "up",
       "fetchedAt": "2026-07-11T11:30:00.000Z",
@@ -733,7 +733,7 @@
     {
       "value": "17.7",
       "asOf": "RBI, fortnight ended 15 Jul 2026",
-      "note": "Non-food bank credit growth at 17.7% YoY in the fortnight ended 15 July 2026, off the two-year high of 18.6% in the fortnight to 27 June. Deposit growth has stalled near 12.2%, leaving a structural credit-deposit wedge of about 5.5 percentage points. That gap is the binding constraint on transmission. Precise pass-through of the cumulative repo cut as of July-end: fresh rupee loans (WALR) -89 bps (~71%), outstanding loans (WALR) -87 bps (~70%), aggregate weighted lending rates -83 bps (~66%), fresh term deposits (WADR) -85 bps (~68%), but outstanding deposits (WADR) only -50 bps (~40%). The RBI's July Bulletin confirms transmission effectively flattened through June and July: banks are funding strong credit growth against sluggish deposits, so they cannot cut what they pay depositors, which caps further cuts to what they charge borrowers. This revises an earlier read â€” the â‚¹6.97 lakh crore mobilised in the late-June fortnight looked like the deposit constraint easing, but with YoY deposit growth still at 12.2% against credit at 17.7%, that surge looks like quarter-end window dressing rather than a durable turn.",
+      "note": "Non-food bank credit growth at 17.7% YoY in the fortnight ended 15 July 2026, off the two-year high of 18.6% in the fortnight to 27 June. Deposit growth has stalled near 12.2%, leaving a structural credit-deposit wedge of about 5.5 percentage points. That gap is the binding constraint on transmission. Precise pass-through of the cumulative repo cut as of July-end: fresh rupee loans (WALR) -89 bps (~71%), outstanding loans (WALR) -87 bps (~70%), aggregate weighted lending rates -83 bps (~66%), fresh term deposits (WADR) -85 bps (~68%), but outstanding deposits (WADR) only -50 bps (~40%). The RBI's July Bulletin confirms transmission effectively flattened through June and July: banks are funding strong credit growth against sluggish deposits, so they cannot cut what they pay depositors, which caps further cuts to what they charge borrowers. This revises an earlier read — the ₹6.97 lakh crore mobilised in the late-June fortnight looked like the deposit constraint easing, but with YoY deposit growth still at 12.2% against credit at 17.7%, that surge looks like quarter-end window dressing rather than a durable turn.",
       "change": "-0.90 vs prev",
       "trend": "down",
       "fetchedAt": "2026-08-03T14:00:00.000Z",
@@ -753,7 +753,7 @@
     {
       "value": "92",
       "asOf": "IMD First Long-Range Forecast, Apr 2026",
-      "note": "IMD forecasts 2026 SW Monsoon at 92% of LPA (model error Â±5%), below normal (90 to 95% of LPA). Lowest first-LRF in at least 25 years. El Niño conditions expected to develop during the season; IOD neutral but turning positive late-season. LPA reference: 87 cm (1971-2020). Risk: food inflation pressure in H2 FY27.",
+      "note": "IMD forecasts 2026 SW Monsoon at 92% of LPA (model error ±5%), below normal (90 to 95% of LPA). Lowest first-LRF in at least 25 years. El Niño conditions expected to develop during the season; IOD neutral but turning positive late-season. LPA reference: 87 cm (1971-2020). Risk: food inflation pressure in H2 FY27.",
       "change": "Below normal",
       "trend": "down",
       "fetchedAt": "2026-04-15T11:30:00.000Z",
@@ -762,7 +762,7 @@
     {
       "value": "94",
       "asOf": "IMD Aug-Sep outlook, 31 Jul 2026",
-      "note": "IMD's end-July outlook puts August-September rainfall at 94% of LPA â€” below normal â€” for the second half of the 2026 southwest monsoon, against the April first-stage full-season call of 92% of LPA. August alone is forecast below normal across most of the country, with normal-to-above-normal rain limited to pockets of southern Odisha, Telangana and Maharashtra; for August-September combined, only isolated parts of West Bengal, Ladakh, Gujarat, Madhya Pradesh, Odisha, Andhra Pradesh and Tamil Nadu are expected at or above normal. Above-normal minimum temperatures are forecast nationwide and above-normal maxima over Rajasthan, Maharashtra, Madhya Pradesh and Chhattisgarh. Season to date the country is 13% below normal (July itself +1%, after a severely deficient June). A dry second half would pressure Rabi sowing, reservoir refill and H2 FY27 food inflation.",
+      "note": "IMD's end-July outlook puts August-September rainfall at 94% of LPA — below normal — for the second half of the 2026 southwest monsoon, against the April first-stage full-season call of 92% of LPA. August alone is forecast below normal across most of the country, with normal-to-above-normal rain limited to pockets of southern Odisha, Telangana and Maharashtra; for August-September combined, only isolated parts of West Bengal, Ladakh, Gujarat, Madhya Pradesh, Odisha, Andhra Pradesh and Tamil Nadu are expected at or above normal. Above-normal minimum temperatures are forecast nationwide and above-normal maxima over Rajasthan, Maharashtra, Madhya Pradesh and Chhattisgarh. Season to date the country is 13% below normal (July itself +1%, after a severely deficient June). A dry second half would pressure Rabi sowing, reservoir refill and H2 FY27 food inflation.",
       "change": "Below normal",
       "trend": "down",
       "fetchedAt": "2026-08-03T11:30:00.000Z",
@@ -806,7 +806,7 @@
     },
     {
       "value": "4.45",
-      "asOf": "FRED DGS10 Â· 2026-05-29",
+      "asOf": "FRED DGS10 · 2026-05-29",
       "note": "10-Year US Treasury Constant Maturity yield.",
       "fetchedAt": "2026-06-02T07:04:03.475Z",
       "fetchedBy": "auto",
@@ -906,7 +906,7 @@
     {
       "value": "12.0",
       "asOf": "RBI DBIE, fortnight to 16 May 2026",
-      "note": "Broad money (M3) growth at 12.0% YoY in the fortnight ended 16 May 2026, with outstanding M3 at about â‚¹310.2 lakh crore. Composition: M1 (narrow money) at ~9% YoY, currency in circulation growing ~6.5% YoY, time deposits driving the bulk. Money multiplier holding steady at ~5.6x.",
+      "note": "Broad money (M3) growth at 12.0% YoY in the fortnight ended 16 May 2026, with outstanding M3 at about ₹310.2 lakh crore. Composition: M1 (narrow money) at ~9% YoY, currency in circulation growing ~6.5% YoY, time deposits driving the bulk. Money multiplier holding steady at ~5.6x.",
       "change": "+0.80 vs prev",
       "trend": "up",
       "fetchedAt": "2026-05-25T11:30:00.000Z",
@@ -951,7 +951,7 @@
     {
       "value": "5.24",
       "asOf": "CCIL, ~20 May 2026",
-      "note": "Weighted Average Call Money Rate (WACR) at about 5.24% around 20 May 2026 (up from a 5.21% prior close), trading just below the 5.25% policy repo. A sub-repo call rate is consistent with the banking system being in surplus (about â‚¹1.5 to 1.8 trillion). RBI ran VRRR auctions to absorb the excess and keep the WACR within the LAF corridor (SDF 5.00% / MSF 5.50%).",
+      "note": "Weighted Average Call Money Rate (WACR) at about 5.24% around 20 May 2026 (up from a 5.21% prior close), trading just below the 5.25% policy repo. A sub-repo call rate is consistent with the banking system being in surplus (about ₹1.5 to 1.8 trillion). RBI ran VRRR auctions to absorb the excess and keep the WACR within the LAF corridor (SDF 5.00% / MSF 5.50%).",
       "change": "+0.02 vs prev",
       "trend": "up",
       "fetchedAt": "2026-05-20T11:30:00.000Z",
@@ -960,7 +960,7 @@
     {
       "value": "5.23",
       "asOf": "CCIL, 1 Jul 2026",
-      "note": "WACR eased to about 5.23% by 1 July as surplus liquidity returned after the mid-June advance-tax squeeze. The call rate had briefly firmed to 5.37 to 5.38% (above the 5.25% repo) around 16 to 17 June when liquidity slipped into a short deficit and the RBI injected â‚¹72,300 crore via VRR auctions; it then settled back below the repo as the system moved back into surplus and the RBI ran VRRR absorptions.",
+      "note": "WACR eased to about 5.23% by 1 July as surplus liquidity returned after the mid-June advance-tax squeeze. The call rate had briefly firmed to 5.37 to 5.38% (above the 5.25% repo) around 16 to 17 June when liquidity slipped into a short deficit and the RBI injected ₹72,300 crore via VRR auctions; it then settled back below the repo as the system moved back into surplus and the RBI ran VRRR absorptions.",
       "change": "-0.01 vs prev",
       "trend": "down",
       "fetchedAt": "2026-07-01T11:30:00.000Z",
@@ -969,7 +969,7 @@
     {
       "value": "5.15",
       "asOf": "RBI Money Market Ops, Jul 2026",
-      "note": "Weighted average call money rate ranged between about 5.14% and 5.28% through July 2026, printing 5.15% on 31 July (intraday range 4.70 to 5.42%). The WACR is trading just below the 5.25% repo and comfortably inside the corridor, anchored toward the 5.00% SDF floor by the persistent LAF surplus. As the RBI's declared operating target, a call rate sitting under the repo means effective monetary conditions are easier than the headline policy rate implies â€” easing that persists without any rate action, and a reason the bar for a further cut is higher than the repo rate alone suggests.",
+      "note": "Weighted average call money rate ranged between about 5.14% and 5.28% through July 2026, printing 5.15% on 31 July (intraday range 4.70 to 5.42%). The WACR is trading just below the 5.25% repo and comfortably inside the corridor, anchored toward the 5.00% SDF floor by the persistent LAF surplus. As the RBI's declared operating target, a call rate sitting under the repo means effective monetary conditions are easier than the headline policy rate implies — easing that persists without any rate action, and a reason the bar for a further cut is higher than the repo rate alone suggests.",
       "change": "-0.08 vs prev",
       "trend": "down",
       "fetchedAt": "2026-08-03T14:00:00.000Z",
@@ -1014,7 +1014,7 @@
     {
       "value": "44.39",
       "asOf": "CWC bulletin, 30 Jul 2026",
-      "note": "Live storage in 166 monitored reservoirs at 81.479 BCM, 44.39% of total live capacity in the CWC bulletin dated 30 July 2026 â€” a strong monsoon refill from the 2 July trough of 47.725 BCM (26%), through 34.46% (16 Jul) and 38.37% (23 Jul). Despite the recovery, storage is 34.6% below the 124.634 BCM held a year ago and about 7% below the 87.624 BCM 10-year normal. Distribution remains the problem: on the 16 July cut, 17 reservoirs were below 50% of capacity and 57 below 80% of normal, with West Bengal at 18.66%, Telangana's eight reservoirs averaging 12.53% and southern basins worst hit. A refilling but below-normal buffer keeps Rabi irrigation and H2 FY27 food-inflation risk live.",
+      "note": "Live storage in 166 monitored reservoirs at 81.479 BCM, 44.39% of total live capacity in the CWC bulletin dated 30 July 2026 — a strong monsoon refill from the 2 July trough of 47.725 BCM (26%), through 34.46% (16 Jul) and 38.37% (23 Jul). Despite the recovery, storage is 34.6% below the 124.634 BCM held a year ago and about 7% below the 87.624 BCM 10-year normal. Distribution remains the problem: on the 16 July cut, 17 reservoirs were below 50% of capacity and 57 below 80% of normal, with West Bengal at 18.66%, Telangana's eight reservoirs averaging 12.53% and southern basins worst hit. A refilling but below-normal buffer keeps Rabi irrigation and H2 FY27 food-inflation risk live.",
       "change": "+12.01 vs prev",
       "trend": "up",
       "fetchedAt": "2026-08-03T11:30:00.000Z",
@@ -1068,7 +1068,7 @@
     {
       "value": "53.5",
       "asOf": "HSBC India Mfg PMI, Jul 2026",
-      "note": "Final HSBC India Manufacturing PMI fell to 53.5 in July 2026 from 54.2 in June (released 3 August), below the 53.9 flash and the consensus 53.9, and the weakest improvement in operating conditions since August 2021 â€” a near five-year low. New orders rose at the second-slowest pace in over four years on softer domestic demand, and output growth was among the weakest since mid-2022. Employment growth slowed for a third straight month to the softest in the current 29-month expansion. The offsets were external and cost-side: export orders strengthened on demand from Canada, Egypt, Indonesia, Kenya, Nepal, South Africa, Thailand and the UAE, input-cost inflation eased to a five-month low and supplier delivery times improved. HSBC's Pranjul Bhandari cautioned that renewed Middle East tensions could undo the supply-chain relief. Still in expansion above 50, but the momentum signal ahead of the 5 August MPC is clearly softer.",
+      "note": "Final HSBC India Manufacturing PMI fell to 53.5 in July 2026 from 54.2 in June (released 3 August), below the 53.9 flash and the consensus 53.9, and the weakest improvement in operating conditions since August 2021 — a near five-year low. New orders rose at the second-slowest pace in over four years on softer domestic demand, and output growth was among the weakest since mid-2022. Employment growth slowed for a third straight month to the softest in the current 29-month expansion. The offsets were external and cost-side: export orders strengthened on demand from Canada, Egypt, Indonesia, Kenya, Nepal, South Africa, Thailand and the UAE, input-cost inflation eased to a five-month low and supplier delivery times improved. HSBC's Pranjul Bhandari cautioned that renewed Middle East tensions could undo the supply-chain relief. Still in expansion above 50, but the momentum signal ahead of the 5 August MPC is clearly softer.",
       "change": "-0.70 vs prev",
       "trend": "down",
       "fetchedAt": "2026-08-03T05:00:00.000Z",
@@ -1104,7 +1104,7 @@
     {
       "value": "787.37",
       "asOf": "Agri Ministry, week to 24 Jul 2026",
-      "note": "Kharif 2026 coverage at 787.37 lakh hectares as of 24 July, against 826.19 lakh ha a year earlier â€” a shortfall of 38.82 lakh ha. The gap is narrowing as the July rains arrived: it was -6.04% as of 17 July (658.19 vs 700.47 lakh ha) and is about -4.7% now. Crop-wise, coarse cereals/nutri-cereals are the weak spot at 142.21 lakh ha (-19.28), with bajra -8.54 and maize -8.36; pulses 84.57 (-6.90, arhar alone -4.10, partly offset by urdbean at 18.67); rice 234.43 (-6.19); oilseeds 163.54 (-3.45) on soybean and groundnut; cotton 98.72 (-3.99). Sugarcane is the only gainer at 57.58 (+0.86). Normal kharif area is 1,104.46 lakh ha and 2025 finished at 1,134.27 lakh ha, so with sowing open until about 15 August the gap is still recoverable â€” but a below-normal August-September forecast and a pulses/coarse-cereal shortfall keep food-inflation risk skewed upward.",
+      "note": "Kharif 2026 coverage at 787.37 lakh hectares as of 24 July, against 826.19 lakh ha a year earlier — a shortfall of 38.82 lakh ha. The gap is narrowing as the July rains arrived: it was -6.04% as of 17 July (658.19 vs 700.47 lakh ha) and is about -4.7% now. Crop-wise, coarse cereals/nutri-cereals are the weak spot at 142.21 lakh ha (-19.28), with bajra -8.54 and maize -8.36; pulses 84.57 (-6.90, arhar alone -4.10, partly offset by urdbean at 18.67); rice 234.43 (-6.19); oilseeds 163.54 (-3.45) on soybean and groundnut; cotton 98.72 (-3.99). Sugarcane is the only gainer at 57.58 (+0.86). Normal kharif area is 1,104.46 lakh ha and 2025 finished at 1,134.27 lakh ha, so with sowing open until about 15 August the gap is still recoverable — but a below-normal August-September forecast and a pulses/coarse-cereal shortfall keep food-inflation risk skewed upward.",
       "change": "-4.7% YoY",
       "trend": "down",
       "fetchedAt": "2026-08-03T11:30:00.000Z",
@@ -1178,7 +1178,7 @@
     {
       "value": "1.8",
       "asOf": "RBI FSR, Jun 2026 (data as of Mar 2026)",
-      "note": "Gross NPA ratio of scheduled commercial banks at 1.8%, a multi-decadal low, per the RBI's Financial Stability Report released 30 June 2026 (asset-quality data as of March 2026). The slippage ratio fell to 1.2% for FY 2025-26, down steadily over four years. Concentration is the story beneath the headline: agriculture remains the weak spot at 5.1% GNPA and accounts for 37.2% of total system GNPAs, while large borrowers improved sharply to 1.2% from 2.4% in September 2024 even as their share of credit rose to 44.5%. Profitability set a record â€” bank PAT crossed â‚¹4 lakh crore for the first time at â‚¹4,05,268 crore in FY 2025-26. Stress tests keep the system contained: GNPA would rise to only 3.8 to 4.1% under the adverse macro scenario, and aggregate CRAR across 174 NBFCs would dip from 22.8% to 20.9% under severe stress. The RBI frames this as 'resilience by design' â€” the product of policy learning, supervisory vigilance and credible repair mechanisms rather than luck. Four vulnerabilities are flagged for the cycle ahead: AI-enabled cyberattacks now rank as the top risk in the survey of banks and NBFCs, a new entrant since the June MPC; gold loan growth running at a 42.4% CAGR on repeat borrowers leveraging higher gold prices, where a price correction would raise delinquencies; funding-cost pressure as deposits shift from low-cost CASA to costlier term deposits, squeezing margins and reinforcing the transmission blockage visible in the 40% pass-through to outstanding deposit rates; and fresh NPA accretions and write-offs trending higher even as headline GNPA improves â€” a subtle stress signal beneath a strong topline.",
+      "note": "Gross NPA ratio of scheduled commercial banks at 1.8%, a multi-decadal low, per the RBI's Financial Stability Report released 30 June 2026 (asset-quality data as of March 2026). The slippage ratio fell to 1.2% for FY 2025-26, down steadily over four years. Concentration is the story beneath the headline: agriculture remains the weak spot at 5.1% GNPA and accounts for 37.2% of total system GNPAs, while large borrowers improved sharply to 1.2% from 2.4% in September 2024 even as their share of credit rose to 44.5%. Profitability set a record — bank PAT crossed ₹4 lakh crore for the first time at ₹4,05,268 crore in FY 2025-26. Stress tests keep the system contained: GNPA would rise to only 3.8 to 4.1% under the adverse macro scenario, and aggregate CRAR across 174 NBFCs would dip from 22.8% to 20.9% under severe stress. The RBI frames this as 'resilience by design' — the product of policy learning, supervisory vigilance and credible repair mechanisms rather than luck. Four vulnerabilities are flagged for the cycle ahead: AI-enabled cyberattacks now rank as the top risk in the survey of banks and NBFCs, a new entrant since the June MPC; gold loan growth running at a 42.4% CAGR on repeat borrowers leveraging higher gold prices, where a price correction would raise delinquencies; funding-cost pressure as deposits shift from low-cost CASA to costlier term deposits, squeezing margins and reinforcing the transmission blockage visible in the 40% pass-through to outstanding deposit rates; and fresh NPA accretions and write-offs trending higher even as headline GNPA improves — a subtle stress signal beneath a strong topline.",
       "change": "Multi-decadal low",
       "trend": "down",
       "fetchedAt": "2026-08-03T14:30:00.000Z",

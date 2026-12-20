@@ -6,8 +6,8 @@ export type FetchResult = {
   note: string;
 } | null;
 
-// All fetchers run server-side (/api/indicators, /api/refresh and the dev
-// scheduler), so CORS is not a concern.
+// All fetchers run server-side in the /api/refresh cron job, so CORS is not a
+// concern.
 // Each fetcher returns a single "current" value. Change detection happens in lib/history.ts.
 
 export async function runFetcher(tag: FetcherTag): Promise<FetchResult> {

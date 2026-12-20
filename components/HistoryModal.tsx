@@ -410,7 +410,7 @@ function ChangeLog({ history }: { history: HistoryEntry[] }) {
   if (!history.length) {
     return (
       <p className="mt-6 text-sm text-ink-800/60">
-        No history logged yet. Values are added by the authenticated <code className="rounded-sm bg-ink-900/5 px-1.5 py-0.5">/api/refresh</code> job or manually in <code className="rounded-sm bg-ink-900/5 px-1.5 py-0.5">data/history.json</code>.
+        No history logged yet. Automatic cards are filled by the daily refresh job; the rest are logged by committee members.
       </p>
     );
   }
