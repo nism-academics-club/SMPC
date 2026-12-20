@@ -11,14 +11,14 @@ const steps = [
 
 export function Framework() {
   return (
-    <section id="framework" className="bg-white">
+    <section id="framework" className="bg-surface">
       <div className="mx-auto max-w-7xl px-6 py-24">
         <div className="max-w-3xl">
-          <p className="text-sm font-medium tracking-widest text-rbi-teal uppercase">The Framework</p>
-          <h2 className="mt-3 font-display text-3xl md:text-4xl text-ink-900 leading-tight">
+          <p className="text-sm font-medium tracking-widest text-accent uppercase">The Framework</p>
+          <h2 className="mt-3 font-display text-3xl md:text-4xl text-fg leading-tight">
             Eight steps, one resolution
           </h2>
-          <p className="mt-4 text-ink-800/75">
+          <p className="mt-4 text-fg-muted/75">
             Every meeting follows the same structured format the RBI&rsquo;s MPC uses:
             presentations, deliberation, vote, resolution. Modelled on Section 45ZB of the
             RBI Act, 1934.
@@ -28,12 +28,12 @@ export function Framework() {
         <ol className="mt-12 grid md:grid-cols-2 gap-x-10 gap-y-6">
           {steps.map((s, i) => (
             <li key={s.t} className="relative pl-14">
-              <span className="absolute left-0 top-0 inline-flex h-10 w-10 items-center justify-center rounded-full bg-rbi-teal/10 text-rbi-teal font-display font-bold">
+              <span className="absolute left-0 top-0 inline-flex h-10 w-10 items-center justify-center rounded-full bg-accent/10 text-accent-strong font-display font-bold">
                 {i + 1}
               </span>
-              <h3 className="font-display text-lg text-ink-900">{s.t}</h3>
-              <p className="text-xs uppercase tracking-wider text-rbi-teal mt-0.5">{s.who}</p>
-              <p className="mt-2 text-sm text-ink-800/75 leading-relaxed">{s.d}</p>
+              <h3 className="font-display text-lg text-fg">{s.t}</h3>
+              <p className="text-xs uppercase tracking-wider text-accent mt-0.5">{s.who}</p>
+              <p className="mt-2 text-sm text-fg-muted/75 leading-relaxed">{s.d}</p>
             </li>
           ))}
         </ol>

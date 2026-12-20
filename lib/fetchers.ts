@@ -122,7 +122,7 @@ async function fetchRbiRepoRate(): Promise<FetchResult> {
 
 // --- CSV helpers ------------------------------------------------------------
 
-function parseCsvRows(csv: string): Array<{ date: string; value: number }> {
+export function parseCsvRows(csv: string): Array<{ date: string; value: number }> {
   const lines = csv.trim().split(/\r?\n/);
   const out: Array<{ date: string; value: number }> = [];
   for (let i = 1; i < lines.length; i++) {
@@ -134,6 +134,6 @@ function parseCsvRows(csv: string): Array<{ date: string; value: number }> {
   return out;
 }
 
-function lastNumericCsvRow(csv: string): { date: string; value: number } | null {
+export function lastNumericCsvRow(csv: string): { date: string; value: number } | null {
   return parseCsvRows(csv).at(-1) ?? null;
 }

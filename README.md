@@ -10,13 +10,75 @@ The site is a server-rendered Next.js app, not a static export: the indicator bo
 
 Requires Node.js 22.12 or newer (CI uses Node 24).
 
+### 1. Quick start, no database
+
 ```bash
 npm ci
-cp .env.example .env.local   # optional: fill in DATABASE_URL to use the real database
 npm run dev
 ```
 
-Open http://localhost:3000. Without `DATABASE_URL` the board serves the values in `data/history.json` read-only, which is enough for working on the UI.
+Open http://localhost:3000. Without `DATABASE_URL` the indicator board serves `data/history.json` read-only, which is enough for working on the UI. Logging values returns 503.
+
+### 2. With a local Postgres (recommended before deploying)
+
+Start Postgres, for example with Docker:
+
+```bash
+docker run -d --name smpc-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=smpc -p 5432:5432 postgres:17
+```
+
+Create `.env.local` (it is git-ignored):
+
+```bash
+DATABASE_URL=postgres://postgres:postgres@localhost:5432/smpc
+ADMIN_SECRET=local-admin
+CRON_SECRET=local-cron
+```
+
+Then create the table, load the history and start the site:
+
+```bash
+npm run db:migrate
+npm run db:seed
+npm run dev
+```
+
+Try the write path:
+
+```bash
+curl -X POST http://localhost:3000/api/admin/indicators/cpi \
+  -H "Authorization: Bearer local-admin" -H "Content-Type: application/json" \
+  -d '{"value": "5.10", "asOf": "Nov 2026 print, MoSPI", "note": "Test value"}'
+curl -X POST -H "Authorization: Bearer local-admin" http://localhost:3000/api/refresh
+```
+
+### 3. Against the Supabase project
+
+Put the Supabase **Transaction pooler** URI (port 6543, with the database password filled in) in `.env.local` as `DATABASE_URL`, and the **Session pooler** or direct URI (port 5432) as `DATABASE_URL_DIRECT` for migrations. The Supabase project is already migrated and seeded, so `npm run dev` is all you need. See [Database](#database).
+
+### Production build locally
+
+```bash
+npm run build && npm run start
+```
+
+## Tests
+
+| Command | What it runs |
+| --- | --- |
+| `npm test` | Vitest unit tests in `tests/unit` (data, fetchers, auth, API route handlers, SEO routes). Database tests in `tests/db` run too when `TEST_DATABASE_URL` is set |
+| `npm run test:e2e` | Playwright smoke tests in `tests/e2e` against a production build, on a desktop and a phone viewport, including axe accessibility checks in light and dark mode. Run `npm run build` first |
+
+```bash
+# database tests: point at a migrated, disposable database (never production)
+TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5432/smpc npm test
+
+# end-to-end: first time only, download the browser
+npx playwright install chromium
+npm run build && npm run test:e2e
+```
+
+CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit and database tests in one job, and build plus end-to-end tests in another, each against a throwaway Postgres service.
 
 ## Scripts
 
@@ -27,13 +89,13 @@ Open http://localhost:3000. Without `DATABASE_URL` the board serves the values i
 | `npm run start` | Serve the production build |
 | `npm run lint` | ESLint (flat config in `eslint.config.mjs`) |
 | `npm run typecheck` | Generate Next.js route types, then `tsc --noEmit` |
-| `npm run check` | Lint, typecheck and build, as CI does |
+| `npm test` | Unit tests (Vitest) |
+| `npm run test:e2e` | End-to-end tests (Playwright) against a production build |
+| `npm run check` | Lint, typecheck, unit tests and build |
 | `npm run db:generate` | Generate a SQL migration in `drizzle/` after editing `lib/db/schema.ts` |
 | `npm run db:migrate` | Apply pending migrations to the database |
 | `npm run db:seed` | Load `data/history.json` into an empty database (`-- --reset` to reload, `-- --sql` to print SQL) |
 | `npm run db:studio` | Browse the database with Drizzle Studio |
-
-CI (`.github/workflows/ci.yml`) runs lint, typecheck and build on every push and pull request.
 
 ## Sections
 
@@ -42,14 +104,20 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck and build on every push and
 3. **Committee**: member profile cards. The Governor and Deputy Governor have an expandable "Message to the Community".
 4. **Faculty Advisor**.
 5. **Live Policy Board (Flashcards)**: macroeconomic indicators with category filters. Click a card for its full change log.
-6. **Meetings**: past and upcoming meetings, with documents.
+6. **Meetings**: past and upcoming meetings. Each completed meeting has its own page at `/meetings/<number>` with the rationale, RBI comparison, data, votes, analysis and minutes, plus its own share image.
 7. **Framework**: the 8-step meeting agenda (Opening → Resolution).
+
+## Styling
+
+- **Light and dark mode** follow the visitor's system setting, with a toggle in the header that is remembered per browser. Use the theme-aware colours from `app/globals.css` (`text-fg`, `text-fg-muted`, `bg-surface`, `bg-canvas`, `text-accent`, `border-fg/10`, ...) instead of fixed colours like `bg-white` or `text-ink-900`, so new UI works in both themes.
+- **Images** go through `next/image`, which serves resized AVIF/WebP. Keep originals in `public/` around 1-2x their displayed size.
+- **Intro video** is a 7.5 MB H.264 file with `preload="none"`, so it costs nothing until someone presses play.
 
 ## Editing the content
 
 - **Members and roles**: [lib/members.ts](lib/members.ts). To swap who holds which role, edit `name` and `photo` on the matching role.
 - **Faculty advisor**: [lib/advisor.ts](lib/advisor.ts).
-- **Meetings**: [lib/meetings.ts](lib/meetings.ts). Documents live in `public/documents`.
+- **Meetings**: [lib/meetings.ts](lib/meetings.ts). Add a meeting by appending to the array; its page, sitemap entry and share image are generated from it. Documents live in `public/documents`.
 - **Indicator cards**: [lib/indicators.ts](lib/indicators.ts) holds each card's metadata (label, category, source, cadence).
 - **Indicator values**: stored in the `indicator_entries` table, one row per logged value. The card shows the latest row; the history modal shows them all. Log new values through the admin API (see [Logging a manual value](#logging-a-manual-value)). [data/history.json](data/history.json) is only the initial seed and the offline fallback.
 
@@ -142,6 +210,8 @@ Edit `lib/db/schema.ts`, run `npm run db:generate`, commit the new file in `driz
 | `DATABASE_URL_DIRECT` | `.env.local` only, optional | Session/direct URI (port 5432) for migrations; falls back to `DATABASE_URL` |
 | `CRON_SECRET` | Vercel | Random string; Vercel Cron sends it to `/api/refresh` |
 | `ADMIN_SECRET` | Vercel, and with whoever logs values | Random string for `/api/admin/*` |
+| `NEXT_PUBLIC_SITE_URL` | Vercel, optional | Public URL for canonical links, sitemap and share images; defaults to the Vercel production domain |
+| `TEST_DATABASE_URL` | Local or CI only, optional | Disposable database for the database tests |
 
 Generate secrets with `openssl rand -hex 32`. See [.env.example](.env.example). Never commit real values.
 

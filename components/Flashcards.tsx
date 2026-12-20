@@ -1,18 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { IndicatorView } from "@/lib/board";
 import type { Frequency, Indicator } from "@/lib/indicators";
 import { HistoryModal } from "./HistoryModal";
-
-type IndicatorView = Indicator & {
-  value: string;
-  change?: string;
-  trend?: "up" | "down" | "flat";
-  asOf: string;
-  note: string;
-  lastFetchedAt?: string;
-  historyCount: number;
-};
 
 const POLL_MS = 5 * 60_000;
 
@@ -29,13 +20,13 @@ const categories: Indicator["category"][] = [
 
 const categoryColor: Record<Indicator["category"], string> = {
   Policy: "bg-rbi-teal text-white",
-  Inflation: "bg-rose-100 text-rose-700",
-  Growth: "bg-emerald-100 text-emerald-700",
-  Markets: "bg-indigo-100 text-indigo-700",
-  Liquidity: "bg-amber-100 text-amber-700",
-  External: "bg-sky-100 text-sky-700",
-  Rural: "bg-lime-100 text-lime-700",
-  Stability: "bg-violet-100 text-violet-700",
+  Inflation: "bg-rose-100 text-rose-800 dark:bg-rose-400/15 dark:text-rose-200",
+  Growth: "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200",
+  Markets: "bg-indigo-100 text-indigo-800 dark:bg-indigo-400/15 dark:text-indigo-200",
+  Liquidity: "bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200",
+  External: "bg-sky-100 text-sky-800 dark:bg-sky-400/15 dark:text-sky-200",
+  Rural: "bg-lime-100 text-lime-800 dark:bg-lime-400/15 dark:text-lime-200",
+  Stability: "bg-violet-100 text-violet-800 dark:bg-violet-400/15 dark:text-violet-200",
 };
 
 const frequencyLabel: Record<Frequency, string> = {
@@ -52,17 +43,17 @@ const frequencyLabel: Record<Frequency, string> = {
 function TrendArrow({ trend }: { trend?: IndicatorView["trend"] }) {
   if (trend === "up")
     return (
-      <svg className="h-4 w-4 text-emerald-600" viewBox="0 0 20 20" fill="currentColor">
+      <svg className="h-4 w-4 text-emerald-600 dark:text-emerald-400" viewBox="0 0 20 20" fill="currentColor" aria-label="up">
         <path d="M3 14l5-6 4 4 5-7v5h-2V8.7l-3 4.2-4-4-3.5 4.2L3 14z" />
       </svg>
     );
   if (trend === "down")
     return (
-      <svg className="h-4 w-4 text-rose-600" viewBox="0 0 20 20" fill="currentColor">
+      <svg className="h-4 w-4 text-rose-600 dark:text-rose-400" viewBox="0 0 20 20" fill="currentColor" aria-label="down">
         <path d="M3 6l5 6 4-4 5 7V10h-2v1.3l-3-4.2-4 4-3.5-4.2L3 6z" />
       </svg>
     );
-  return <span className="inline-block h-1 w-3 rounded-sm bg-ink-800/40" />;
+  return <span className="inline-block h-1 w-3 rounded-sm bg-fg-muted/40" />;
 }
 
 function Card({
@@ -78,11 +69,10 @@ function Card({
 
   return (
     <article
-      onClick={() => onOpen(indicator.id)}
-      className={`group relative flex flex-col rounded-2xl border bg-white p-4 text-left shadow-card transition duration-200 cursor-pointer ring-1 ring-ink-900/5 ${
+      className={`group relative flex flex-col rounded-2xl border bg-surface p-4 text-left shadow-card transition duration-200 ring-1 ring-fg/5 focus-within:border-accent ${
         flashing
-          ? "border-rbi-teal ring-2 ring-rbi-tealLight shadow-[0_0_0_1px_rgba(28,184,212,0.25)]"
-          : "border-ink-900/10 hover:border-rbi-teal/60"
+          ? "border-accent ring-2 ring-rbi-tealLight shadow-[0_0_0_1px_rgba(28,184,212,0.25)]"
+          : "border-fg/10 hover:border-accent/60"
       }`}
     >
       <div className="absolute inset-x-4 top-0 h-1 rounded-full bg-linear-to-r from-rbi-teal via-sky-400 to-indigo-400" />
@@ -94,11 +84,11 @@ function Card({
           {indicator.category}
         </span>
         <div className="flex items-center gap-1.5">
-          <span className="inline-block rounded-full bg-ink-900/5 px-2 py-0.5 text-[10px] font-medium text-ink-800/70">
+          <span className="inline-block rounded-full bg-fg/5 px-2 py-0.5 text-[10px] font-medium text-fg-muted/70">
             {frequencyLabel[indicator.frequency]}
           </span>
           {isAuto && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-rbi-teal">
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-accent">
               <span className="live-dot inline-block h-1.5 w-1.5 rounded-full bg-rbi-teal" />
               Auto
             </span>
@@ -108,56 +98,65 @@ function Card({
 
       <div className="mt-4 flex items-start justify-between gap-3">
         <div>
-          <p className="text-[10px] font-medium uppercase tracking-[0.22em] text-ink-800/50">Indicator</p>
-          <h3 className="mt-2 text-base font-semibold leading-snug text-ink-900">{indicator.label}</h3>
+          <p className="text-[10px] font-medium uppercase tracking-[0.22em] text-fg-muted/70">Indicator</p>
+          <h3 className="mt-2 text-base font-semibold leading-snug text-fg">
+            {/* Stretched over the whole card, so the card opens the history on click. */}
+            <button
+              type="button"
+              onClick={() => onOpen(indicator.id)}
+              aria-haspopup="dialog"
+              className="text-left after:absolute after:inset-0 after:rounded-2xl focus:outline-none"
+            >
+              {indicator.label}
+            </button>
+          </h3>
         </div>
       </div>
 
-      <div className="mt-5 rounded-2xl border border-ink-900/10 bg-ink-900/3 p-4">
+      <div className="mt-5 rounded-2xl border border-fg/10 bg-fg/3 p-4">
         <div className="flex items-end justify-between gap-3">
           <div className="flex items-end gap-2">
             <span
               className={`font-display text-3xl leading-none transition ${
-                flashing ? "text-rbi-teal" : "text-ink-900"
+                flashing ? "text-accent" : "text-fg"
               }`}
             >
               {indicator.value}
             </span>
-            {indicator.unit && <span className="mb-1 text-sm text-ink-800/60">{indicator.unit}</span>}
+            {indicator.unit && <span className="mb-1 text-sm text-fg-muted/70">{indicator.unit}</span>}
           </div>
 
           {indicator.change && (
-            <div className="flex items-center gap-1.5 rounded-full bg-ink-900/5 px-2 py-1 text-[11px] font-medium text-ink-800/85">
+            <div className="flex items-center gap-1.5 rounded-full bg-fg/5 px-2 py-1 text-[11px] font-medium text-fg-muted/85">
               <TrendArrow trend={indicator.trend} />
               <span>{indicator.change}</span>
             </div>
           )}
         </div>
 
-        <div className="mt-3 flex items-center justify-between gap-2 text-[11px] text-ink-800/55">
+        <div className="mt-3 flex items-center justify-between gap-2 text-[11px] text-fg-muted/70">
           <span>As of</span>
-          <span className="text-right text-ink-800/75">{indicator.asOf}</span>
+          <span className="text-right text-fg-muted/75">{indicator.asOf}</span>
         </div>
       </div>
 
-      <p className="mt-4 text-xs leading-relaxed text-ink-800/75 line-clamp-3">{indicator.note}</p>
+      <p className="mt-4 text-xs leading-relaxed text-fg-muted/75 line-clamp-3">{indicator.note}</p>
 
-      <div className="mt-5 border-t border-ink-900/10 pt-4 text-[11px] text-ink-800/55">
+      <div className="mt-5 border-t border-fg/10 pt-4 text-[11px] text-fg-muted/70">
         <div className="flex items-start justify-between gap-2">
           <span>Source</span>
           <a
             href={indicator.sourceUrl}
             target="_blank"
             rel="noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            className="max-w-[60%] truncate text-right text-rbi-teal hover:text-rbi-tealDark transition"
+            className="relative z-10 max-w-[60%] truncate text-right text-accent hover:text-accent-strong transition"
           >
             {indicator.source} ↗
           </a>
         </div>
       </div>
 
-      <div className="mt-5 inline-flex items-center gap-1 text-[11px] font-medium text-rbi-teal">
+      <div aria-hidden className="mt-5 inline-flex items-center gap-1 text-[11px] font-medium text-accent">
         View full history ({indicator.historyCount})
         <svg className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path d="M7 5l5 5-5 5V5z" /></svg>
       </div>
@@ -177,9 +176,9 @@ async function fetchIndicators(): Promise<IndicatorView[] | null> {
   }
 }
 
-export function Flashcards() {
+export function Flashcards({ initial = [] }: { initial?: IndicatorView[] }) {
   const [filter, setFilter] = useState<Indicator["category"] | "All">("All");
-  const [data, setData] = useState<IndicatorView[]>([]);
+  const [data, setData] = useState<IndicatorView[]>(initial);
   const [openId, setOpenId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshMsg, setRefreshMsg] = useState<string | null>(null);
@@ -266,27 +265,27 @@ export function Flashcards() {
     syncState === "ok" ? "Up to date" : syncState === "loading" ? "Loading…" : "Can't reach server";
 
   return (
-    <section id="flashcards" className="bg-white text-ink-900">
+    <section id="flashcards" className="bg-surface text-fg">
       <div className="mx-auto max-w-7xl px-6 py-24">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
           <div>
-            <p className="text-sm font-medium tracking-widest text-rbi-teal uppercase">Live Policy Board</p>
+            <p className="text-sm font-medium tracking-widest text-accent uppercase">Live Policy Board</p>
             <h2 className="mt-3 font-display text-3xl md:text-4xl leading-tight">
               Market &amp; Policy Insights: Macroeconomic Flashcards
             </h2>
-            <p className="mt-4 max-w-2xl text-ink-800/70">
+            <p className="mt-4 max-w-2xl text-fg-muted/70">
               The SMPC indicator board. The repo rate, USD/INR and the US 10-year yield are
               refreshed automatically from their official sources; the rest are logged by
               committee members as each release comes out. Click any card for the full change
               log.
             </p>
           </div>
-          <div className="text-right text-xs text-ink-800/60">
-            <div className="inline-flex items-center gap-2 rounded-md bg-ink-900/5 ring-1 ring-ink-900/10 px-3 py-1.5">
+          <div className="text-right text-xs text-fg-muted/70">
+            <div role="status" className="inline-flex items-center gap-2 rounded-md bg-fg/5 ring-1 ring-fg/10 px-3 py-1.5">
               <span className={`live-dot inline-block h-1.5 w-1.5 rounded-full ${streamDot}`} />
-              <span className="text-ink-800/80">{streamLabel}</span>
+              <span className="text-fg-muted/80">{streamLabel}</span>
               {lastSyncAt && (
-                <span className="text-ink-800/50">· checked {lastSyncAt.toLocaleTimeString()}</span>
+                <span className="text-fg-muted/70">· checked {lastSyncAt.toLocaleTimeString()}</span>
               )}
             </div>
             <div className="mt-2">
@@ -294,25 +293,27 @@ export function Flashcards() {
                 type="button"
                 onClick={onRefresh}
                 disabled={refreshing}
-                className="inline-flex items-center gap-2 rounded-md bg-ink-900/5 ring-1 ring-ink-900/15 hover:bg-ink-900/10 disabled:opacity-50 px-3 py-2 text-xs font-medium text-ink-900 transition"
+                className="inline-flex items-center gap-2 rounded-md bg-fg/5 ring-1 ring-fg/15 hover:bg-fg/10 disabled:opacity-50 px-3 py-2 text-xs font-medium text-fg transition"
               >
                 <span className="inline-block h-1.5 w-1.5 rounded-full bg-rbi-tealLight" />
                 {refreshing ? "Reloading…" : "Reload values"}
               </button>
             </div>
-            {refreshMsg && <div className="mt-1 text-ink-800/80">{refreshMsg}</div>}
+            <div aria-live="polite" className="mt-1 text-fg-muted/80">{refreshMsg}</div>
           </div>
         </div>
 
-        <div className="mt-8 flex flex-wrap gap-2">
+        <div role="group" aria-label="Filter by category" className="mt-8 flex flex-wrap gap-2">
           {(["All", ...categories] as const).map((c) => (
             <button
               key={c}
+              type="button"
+              aria-pressed={filter === c}
               onClick={() => setFilter(c)}
               className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
                 filter === c
-                  ? "bg-ink-900 text-white"
-                  : "bg-ink-900/5 text-ink-800/75 ring-1 ring-ink-900/15 hover:bg-ink-900/10"
+                  ? "bg-fg text-surface"
+                  : "bg-fg/5 text-fg-muted/75 ring-1 ring-fg/15 hover:bg-fg/10"
               }`}
             >
               {c}
@@ -321,7 +322,7 @@ export function Flashcards() {
         </div>
 
         {data.length === 0 ? (
-          <div className="mt-8 rounded-xl bg-ink-900/5 ring-1 ring-ink-900/10 p-10 text-center text-ink-800/60">
+          <div className="mt-8 rounded-xl bg-fg/5 ring-1 ring-fg/10 p-10 text-center text-fg-muted/70">
             Loading indicators…
           </div>
         ) : (
@@ -337,7 +338,7 @@ export function Flashcards() {
           </div>
         )}
 
-        <p className="mt-10 text-xs text-ink-800/50">
+        <p className="mt-10 text-xs text-fg-muted/70">
           Disclaimer: Student academic simulation. Auto-fetched values come from public,
           key-free endpoints (ECB via Frankfurter, FRED CSV, RBI homepage scrape). Other
           values are logged by committee members from primary RBI / MoSPI / NSDL / IMD

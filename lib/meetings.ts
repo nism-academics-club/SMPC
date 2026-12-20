@@ -32,7 +32,7 @@ export type Meeting = {
   documentUrl?: string;     // Link to the full official minutes (PDF in /public)
   rbiMatched?: boolean;     // SMPC call matched the actual RBI MPC decision (shows the match bar + badge)
   rbiDecisionUrl?: string;  // Link to the RBI MPC's published resolution
-  rbiMatchNote?: string;    // Plain-text body for the match bar (overrides the default June copy)
+  rbiMatchNote?: string;    // Plain-text body for the RBI comparison box
   confetti?: boolean;       // Fire a confetti burst when this card/modal is opened
 };
 
@@ -168,8 +168,10 @@ export const meetings: Meeting[] = [
     postMeetingAnalysis:
       "The SMPC's call proved correct: on 5 June 2026 the actual RBI Monetary Policy Committee also held the policy repo rate unchanged at 5.25% — a 100% match with the student committee's decision and the RBI's third straight hold. The committee reaffirmed data-dependent vigilance, flagging three watch-points: the generalisation of food and fuel shocks into wage-price expectations, the spatial spread of the kharif monsoon given the low 90%-of-LPA projection, and the widening trade deficit. Room to cut may open later in FY27 if currency markets stabilise, but the committee stands ready to act pre-emptively should incoming data materially shift the medium-term balance of risks. An intra-cycle review was scheduled within 15 days.",
     next: "SMPC Review No. 3 scheduled for August 2026.",
-    documentUrl: "/documents/SMPC_Official_document_June_2026%281%29.pdf",
+    documentUrl: "/documents/SMPC_Official_Document_June_2026.pdf",
     rbiMatched: true,
+    rbiMatchNote:
+      "Bingo! The RBI's MPC held the policy repo rate unchanged at 5.25% in its June 2026 review, keeping the operating corridor (SDF 5.00% / MSF 5.50%), in line with the SMPC's call and its third straight hold. The only divergence was on stance: the RBI moved to neutral, against the SMPC's hawkish watch.",
     rbiDecisionUrl: "https://rbidocs.rbi.org.in/rdocs/PressRelease/PDFs/PR3855508EB4A59FF46F9B57BBA200AA250B8.PDF",
   },
   {
@@ -310,7 +312,7 @@ export const meetings: Meeting[] = [
     postMeetingAnalysis:
       "The combined October resolution reflects a clear tightening move: the SMPC raised the policy repo rate by 25 bps to 5.50% with a unanimous 5-0 vote while retaining a neutral, data-dependent stance. The committee's view was consistent with the need to anchor inflation expectations, protect real-rate defence and reinforce transmission discipline without signalling a pre-committed tightening cycle. The decision was framed as a measured, pre-emptive response to broadening inflation and external pressures, rather than an attempt to over-correct cyclical growth conditions.",
     next: "SMPC Review No. 5 scheduled for December 2026. The RBI's next MPC meets 3-5 December 2026.",
-    documentUrl: "/documents/combined_October_Resolution.pdf",
+    documentUrl: "/documents/SMPC_Combined_October_2026_Decision.pdf",
     rbiMatched: false,
     rbiDecisionUrl: "https://rbidocs.rbi.org.in/rdocs/PressRelease/PDFs/PR1264BEFCD8B9DE724239B1746EC9020C02AF.PDF",
     rbiMatchNote:
@@ -318,3 +320,37 @@ export const meetings: Meeting[] = [
     confetti: true,
   },
 ];
+
+/** URL of a meeting's own page. */
+export function meetingPath(m: Pick<Meeting, "number">): string {
+  return `/meetings/${m.number}`;
+}
+
+/** Finds a meeting by its review number, as it appears in the URL. */
+export function getMeeting(number: number | string): Meeting | undefined {
+  const n = typeof number === "string" ? Number(number) : number;
+  if (!Number.isInteger(n)) return undefined;
+  return meetings.find((m) => m.number === n);
+}
+
+/** The most recent completed meeting, or undefined before the first one. */
+export function latestMeeting(): Meeting | undefined {
+  return meetings.filter((m) => m.status === "completed").at(-1);
+}
+
+/** The meetings before and after this one, for previous/next links. */
+export function adjacentMeetings(m: Meeting): { prev?: Meeting; next?: Meeting } {
+  const i = meetings.findIndex((x) => x.number === m.number);
+  return { prev: meetings[i - 1], next: meetings[i + 1] };
+}
+
+/** One-line summary for page descriptions and share cards. */
+export function meetingSummary(m: Meeting): string {
+  if (!m.decision) return `SMPC Review No. ${m.number}, ${m.date}: ${m.next ?? "scheduled"}.`;
+  const verb = m.decision === "HOLD" ? "held" : m.decision === "HIKE" ? "raised" : "cut";
+  const vote = m.vote ? ` by a ${m.vote} vote` : "";
+  const stance = m.stance ? `, stance ${m.stance.toLowerCase()}` : "";
+  return `SMPC Review No. ${m.number} (${m.date}): the committee ${verb} the policy repo rate ${
+    m.decision === "HOLD" ? "at" : "to"
+  } ${m.rate}${vote}${stance}.`;
+}

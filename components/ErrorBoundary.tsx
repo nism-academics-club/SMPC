@@ -31,7 +31,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
           <p className="text-sm font-semibold text-rose-600">
             Something went wrong rendering this section.
           </p>
-          <p className="mt-2 text-xs text-ink-800/60 wrap-break-word">
+          <p className="mt-2 text-xs text-fg-muted/70 wrap-break-word">
             {this.state.err.message}
           </p>
           <button
