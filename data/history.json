@@ -93,20 +93,29 @@
     {
       "value": "5.25",
       "asOf": "Aug 2026 RBI MPC (5 Aug)",
-      "note": "The MPC voted unanimously to hold the policy repo rate at 5.25% for a fourth consecutive meeting and retained the neutral stance; corridor unchanged at SDF 5.00% and MSF/Bank Rate 5.50%. Governor Sanjay Malhotra cited the continuing West Asia conflict disrupting trade routes and supply chains, elevated market volatility, weaker business sentiment, highly volatile crude and El NiÃ±o risk to rainfall distribution as blurring the near-term inflation outlook. Projections moved in opposite directions: FY27 real GDP growth was revised UP to 6.7% (Q1 7.0%, Q2 6.4%, Q3 6.5%, Q4 6.8%) from 6.6% in June, while FY27 CPI inflation was trimmed to 5.0% (Q2 4.7%, Q3 5.9%, Q4 5.5%) from 5.1%, with core at 4.3%. The RBI noted June inflation of 4.4% came in 30 bps below its own Q1 FY27 projection. Next MPC: 5 to 7 October 2026.",
+      "note": "The MPC voted unanimously to hold the policy repo rate at 5.25% for a fourth consecutive meeting and retained the neutral stance; corridor unchanged at SDF 5.00% and MSF/Bank Rate 5.50%. Governor Sanjay Malhotra cited the continuing West Asia conflict disrupting trade routes and supply chains, elevated market volatility, weaker business sentiment, highly volatile crude and El Niño risk to rainfall distribution as blurring the near-term inflation outlook. Projections moved in opposite directions: FY27 real GDP growth was revised UP to 6.7% (Q1 7.0%, Q2 6.4%, Q3 6.5%, Q4 6.8%) from 6.6% in June, while FY27 CPI inflation was trimmed to 5.0% (Q2 4.7%, Q3 5.9%, Q4 5.5%) from 5.1%, with core at 4.3%. The RBI noted June inflation of 4.4% came in 30 bps below its own Q1 FY27 projection. Next MPC: 5 to 7 October 2026.",
       "change": "Unchanged",
       "trend": "flat",
       "fetchedAt": "2026-08-05T05:00:00.000Z",
       "fetchedBy": "manual"
     },
     {
+      "value": "5.50",
+      "asOf": "Oct 2026 RBI MPC (7 Oct)",
+      "note": "The MPC voted unanimously to raise the policy repo rate by 25 bps to 5.50%, the first hike since February 2023, and changed the stance from neutral to calibrated tightening. Corridor moved up: SDF 5.25%, MSF and Bank Rate 5.75%.",
+      "change": "+0.25 vs prev",
+      "trend": "up",
+      "fetchedAt": "2026-10-07T05:00:00.000Z",
+      "fetchedBy": "manual"
+    },
+    {
       "value": "6.00",
-      "asOf": "RBI homepage · 2026-12-16",
-      "note": "Official Policy Repo Rate from the RBI homepage 'Current Rates' section. The MPC reviews this rate bi-monthly under Section 45ZB of the RBI Act, 1934.",
-      "fetchedAt": "2026-12-16T17:20:43.601Z",
-      "fetchedBy": "auto",
-      "change": "+0.75 vs prev",
-      "trend": "up"
+      "asOf": "Dec 2026 RBI MPC (4 Dec)",
+      "note": "The MPC raised the policy repo rate by 50 bps to 6.00% by a 5-1 vote (Dr Nagesh Kumar preferred 25 bps) and retained the calibrated tightening stance (5-1, Prof. Ram Singh preferred neutral). Corridor: SDF 5.75%, MSF and Bank Rate 6.25%.",
+      "change": "+0.50 vs prev",
+      "trend": "up",
+      "fetchedAt": "2026-12-04T05:00:00.000Z",
+      "fetchedBy": "manual"
     }
   ],
   "cpi": [
@@ -740,65 +749,11 @@
       "trend": "up"
     }
   ],
-  "gst": [
-    {
-      "value": "1.96",
-      "asOf": "Feb 2026",
-      "note": "Healthy compliance; nominal growth supportive.",
-      "fetchedAt": "2026-03-01T11:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "2.37",
-      "asOf": "Mar 2026",
-      "note": "Year-end reconciliation push lifted collections to a fresh record.",
-      "change": "+0.41 vs prev",
-      "trend": "up",
-      "fetchedAt": "2026-04-01T11:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "2.42",
-      "asOf": "Apr 2026",
-      "note": "Gross GST revenue â‚¹2,42,702 crore in April 2026, up 8.7% YoY, the best-ever April. Gross domestic revenue â‚¹1,85,122 cr (+4.3%); import revenue â‚¹57,580 cr (+25.8%). Net GST after â‚¹31,793 cr refunds = â‚¹2,10,909 cr (+7.3%). No year-end-reconciliation tailwind, making the print all the more significant.",
-      "change": "+0.05 vs prev",
-      "trend": "up",
-      "fetchedAt": "2026-05-01T11:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "1.94",
-      "asOf": "May 2026",
-      "note": "Gross GST revenue â‚¹1,94,184 crore in May 2026, up 3.2% YoY from â‚¹1,88,172 crore (released 1 June). Off the April peak as the year-end filing bump faded. Import revenue surged 19.1% to â‚¹59,654 cr while domestic revenue dipped 2.6% to â‚¹1,34,530 cr. Net GST after â‚¹27,281 cr refunds = â‚¹1,66,904 cr (+3.3%). FY27 YTD gross at â‚¹4,36,887 cr, up 6.2%.",
-      "change": "-0.48 vs prev",
-      "trend": "down",
-      "fetchedAt": "2026-06-01T11:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "1.95",
-      "asOf": "Jun 2026",
-      "note": "Gross GST revenue â‚¹1,94,812 crore in June 2026, up 13.9% YoY from â‚¹1,71,105 crore (released 1 July), the strongest YoY growth in months. Import revenue jumped 34.6% to â‚¹60,038 cr on higher crude; domestic revenue rose 6.5% to â‚¹1,34,774 cr. Net GST after â‚¹32,436 cr refunds = â‚¹1,62,377 cr (+11.2%). FY27 YTD (Apr to Jun) gross at â‚¹6,31,699 cr, up 8.4%.",
-      "change": "+0.01 vs prev",
-      "trend": "up",
-      "fetchedAt": "2026-07-01T11:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "2.11",
-      "asOf": "Jul 2026",
-      "note": "Gross GST revenue of â‚¹2.11 lakh crore in July 2026, up 15.4% YoY (Ministry of Finance, released 1 August). Split: CGST â‚¹39,835 crore, SGST â‚¹47,881 crore and IGST â‚¹1.23 lakh crore. Domestic collections rose 10.1% to â‚¹1.45 lakh crore while import-linked revenue jumped 28.8% to â‚¹66,511 crore â€” the import surge reflects the higher energy bill that also drove June's record $30.43 B trade deficit. Net of refunds, revenue rose 15.8% to â‚¹1.81 lakh crore. A strong nominal-activity signal that supports the case for a hold on 5 August.",
-      "change": "+0.16 vs prev",
-      "trend": "up",
-      "fetchedAt": "2026-08-03T12:00:00.000Z",
-      "fetchedBy": "manual"
-    }
-  ],
   "monsoon": [
     {
       "value": "92",
       "asOf": "IMD First Long-Range Forecast, Apr 2026",
-      "note": "IMD forecasts 2026 SW Monsoon at 92% of LPA (model error Â±5%), below normal (90 to 95% of LPA). Lowest first-LRF in at least 25 years. El NiÃ±o conditions expected to develop during the season; IOD neutral but turning positive late-season. LPA reference: 87 cm (1971-2020). Risk: food inflation pressure in H2 FY27.",
+      "note": "IMD forecasts 2026 SW Monsoon at 92% of LPA (model error Â±5%), below normal (90 to 95% of LPA). Lowest first-LRF in at least 25 years. El Niño conditions expected to develop during the season; IOD neutral but turning positive late-season. LPA reference: 87 cm (1971-2020). Risk: food inflation pressure in H2 FY27.",
       "change": "Below normal",
       "trend": "down",
       "fetchedAt": "2026-04-15T11:30:00.000Z",
@@ -895,42 +850,6 @@
       "trend": "down"
     }
   ],
-  "india-reer": [
-    {
-      "value": "104.85",
-      "asOf": "BIS, Jan 2026",
-      "note": "REER above 100 in January, INR strong vs trading-partner basket on disinflation differential.",
-      "fetchedAt": "2026-02-20T11:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "96.42",
-      "asOf": "BIS, Mar 2026",
-      "note": "Sharp REER correction post the West Asia oil shock and INR nominal depreciation.",
-      "change": "-8.43 vs prev",
-      "trend": "down",
-      "fetchedAt": "2026-04-22T11:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "89.71",
-      "asOf": "BIS, Apr 2026 (published 21 May)",
-      "note": "India Real Broad Effective Exchange Rate at 89.71 in April 2026 (Index 2020 = 100), updated by BIS on 21 May 2026. Reading below 100 implies INR is undervalued in real terms, consistent with Governor Malhotra's recent Mint interview characterising the rupee as 'may be undervalued'. Next BIS release: 18 June 2026.",
-      "change": "-6.71 vs prev",
-      "trend": "down",
-      "fetchedAt": "2026-05-21T11:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "90.15",
-      "asOf": "BIS, Jun 2026",
-      "note": "India Real Broad Effective Exchange Rate at 90.15 in June 2026 (Index 2020 = 100), the first monthly rise since January. The series bottomed at 88.00 in May after a five-month slide (Jan 93.20, Feb 91.98, Mar 90.99, Apr 89.63), so June marks a 2.15-point rebound off the trough as the INR steadied and the relative-price differential turned less adverse. Still roughly 10% below the 100 base, meaning the rupee remains undervalued in real trade-weighted terms â€” supportive of export competitiveness but a channel for imported inflation with crude elevated.",
-      "change": "+0.44 vs prev",
-      "trend": "up",
-      "fetchedAt": "2026-08-03T11:30:00.000Z",
-      "fetchedBy": "manual"
-    }
-  ],
   "imf-gdp-fcst": [
     {
       "value": "6.5",
@@ -1012,258 +931,6 @@
       "trend": "up"
     }
   ],
-  "fed": [
-    {
-      "value": "4.25",
-      "asOf": "FOMC, Sept 2025",
-      "note": "Held in the 4.00 to 4.50 range; signalled patience.",
-      "fetchedAt": "2025-09-18T19:00:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "4.00",
-      "asOf": "FOMC, Dec 2025",
-      "note": "25 bps cut to 3.75 to 4.25 range. Dot plot moved lower.",
-      "change": "-0.25 vs prev",
-      "trend": "down",
-      "fetchedAt": "2025-12-17T19:00:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "3.75",
-      "asOf": "FOMC, Mar 2026",
-      "note": "Cut by 25 bps to the 3.50 to 3.75 range as inflation cooled.",
-      "change": "-0.25 vs prev",
-      "trend": "down",
-      "fetchedAt": "2026-03-18T19:00:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "3.625",
-      "asOf": "FOMC, 28-29 Apr 2026",
-      "note": "Held at the 3.50 to 3.75% target range (midpoint 3.625%). 8-4 vote, the first time since Oct 1992 that four officials dissented. Miran wanted a -25 bps cut; Hammack, Kashkari, Logan opposed including an easing bias. Inflation 'elevated, in part reflecting recent increase in global energy prices'. Next FOMC: 16-17 June 2026.",
-      "change": "Held (range midpoint)",
-      "trend": "flat",
-      "fetchedAt": "2026-04-29T19:00:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "3.64",
-      "asOf": "FRED FEDFUNDS Â· 2026-04-01",
-      "note": "Effective Federal Funds Rate, monthly average.",
-      "fetchedAt": "2026-05-29T11:39:25.565Z",
-      "fetchedBy": "auto",
-      "change": "+0.02 vs prev",
-      "trend": "up"
-    },
-    {
-      "value": "3.63",
-      "asOf": "FRED FEDFUNDS Â· 2026-05-01",
-      "note": "Effective Federal Funds Rate, monthly average.",
-      "fetchedAt": "2026-06-02T07:04:03.771Z",
-      "fetchedBy": "auto",
-      "change": "-0.01 vs prev",
-      "trend": "down"
-    },
-    {
-      "value": "3.625",
-      "asOf": "FOMC, 16-17 Jun 2026",
-      "note": "The FOMC held the target range at 3.50 to 3.75% (midpoint 3.625%) for the fourth straight meeting, in a unanimous vote. In its first meeting under new Chair Kevin Warsh the Committee dropped its easing bias and issued a much shorter statement; the median dot for end-2026 rose to 3.8% (from 3.4% in March), with nine of nineteen participants now seeing at least one hike this year. Inflation described as elevated, partly on energy supply shocks. Next FOMC: 28-29 July 2026.",
-      "change": "Held (range midpoint)",
-      "trend": "flat",
-      "fetchedAt": "2026-06-17T18:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "3.625",
-      "asOf": "FOMC, 28-29 Jul 2026",
-      "note": "The FOMC held the target range at 3.50 to 3.75% (midpoint 3.625%) for a fifth straight meeting, but the vote turned hawkish: 9-3, with all three dissenters wanting a 25 bps HIKE â€” a reversal of the dovish dissents seen a year ago. In Chair Kevin Warsh's second meeting the statement again carried no forward guidance, and the Committee signalled the next move could be up; the CME FedWatch tool ended 29 July pricing about a 61% probability of a 25 bps hike in September. The effective federal funds rate (FRED DFF) has printed 3.63% daily through 30 July, with the FEDFUNDS monthly average at 3.63% for June. A Fed that is done cutting and may hike removes the external tailwind for RBI easing.",
-      "change": "Held, 3 hike dissents",
-      "trend": "flat",
-      "fetchedAt": "2026-08-03T11:30:00.000Z",
-      "fetchedBy": "manual"
-    }
-  ],
-  "nifty-50": [
-    {
-      "value": "23,580",
-      "asOf": "NSE close, 30 Apr 2026",
-      "note": "April close. FII outflows of â‚¹60,847 cr capped the index even as domestic flows held up.",
-      "fetchedAt": "2026-04-30T11:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "23,750",
-      "asOf": "NSE close, 15 May 2026",
-      "note": "Earnings season tailwind; banks and capital goods led the bid.",
-      "change": "+170 vs prev",
-      "trend": "up",
-      "fetchedAt": "2026-05-15T11:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "23,907.15",
-      "asOf": "NSE close, 27 May 2026",
-      "note": "NIFTY 50 closed at 23,907.15 on 27 May 2026 amid US-Iran ceasefire optimism and active earnings season. Hindalco hit a 52-week high of â‚¹1,152; Adani Energy Solutions touched â‚¹1,516.7. Realty, capital goods, energy and pharma led.",
-      "change": "+157.15 vs prev",
-      "trend": "up",
-      "fetchedAt": "2026-05-27T11:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "23,649.95",
-      "asOf": "NSE close, 29 May 2026",
-      "note": "NIFTY 50 closed marginally higher by 6.45 points (+0.03%) at 23,649.95 on 29 May 2026. Pre-MPC caution capped gains ahead of the 3 to 5 June RBI meeting. Range-bound session; broader market mildly positive.",
-      "change": "-257.20 vs prev",
-      "trend": "down",
-      "fetchedAt": "2026-05-29T10:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "23,547.75",
-      "asOf": "Yahoo Finance Â· 2026-05-29",
-      "note": "NIFTY 50 latest price from Yahoo Finance (NSI). Auto-refreshes during market hours.",
-      "fetchedAt": "2026-05-29T11:39:24.604Z",
-      "fetchedBy": "auto",
-      "change": "-102.20 vs prev",
-      "trend": "down"
-    },
-    {
-      "value": "23,328.70",
-      "asOf": "Yahoo Finance Â· 2026-06-02",
-      "note": "NIFTY 50 latest price from Yahoo Finance (NSI). Auto-refreshes during market hours.",
-      "fetchedAt": "2026-06-02T07:04:02.521Z",
-      "fetchedBy": "auto",
-      "change": "-219.05 vs prev",
-      "trend": "down"
-    },
-    {
-      "value": "23,416.55",
-      "asOf": "Yahoo Finance Â· 2026-06-04",
-      "note": "NIFTY 50 latest price from Yahoo Finance (NSI). Auto-refreshes during market hours.",
-      "fetchedAt": "2026-06-04T11:41:57.843Z",
-      "fetchedBy": "auto",
-      "change": "+87.85 vs prev",
-      "trend": "up"
-    },
-    {
-      "value": "24,206.90",
-      "asOf": "NSE close, 10 Jul 2026",
-      "note": "NIFTY 50 closed at 24,206.90 on 10 July 2026, up 244.10 points (+1.02%), a roughly ten-week high. Broad-based buying across banks, technology and financials, with both foreign and domestic institutions on the buy side as FPIs turned net buyers in the second half of June. Jio Financial, HDFC Life and SBI Life led. The index has recovered from the pre-MPC lows near 23,400 in early June.",
-      "change": "+790.35 vs prev",
-      "trend": "up",
-      "fetchedAt": "2026-07-10T11:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "24,078.50",
-      "asOf": "NSE close, 15 Jul 2026",
-      "note": "NIFTY 50 closed marginally higher at 24,078.50 on 15 July 2026, up 26.45 points (+0.11%), after surrendering most of a sharp morning rally. Buying in banking, capital goods, consumer durables and oil and gas offset weakness in metals, IT and FMCG. The index has consolidated below the 24,200 ten-week high hit on 10 July as a weaker rupee and West Asia oil pressure capped gains into the Q1 FY27 earnings season.",
-      "change": "-128.40 vs prev",
-      "trend": "down",
-      "fetchedAt": "2026-07-16T11:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "24,774.30",
-      "asOf": "NSE, 3 Aug 2026",
-      "note": "NIFTY 50 at 24,774.30 during the 3 August 2026 session, up about 695 points from the 24,078.50 close on 15 July. Equities firmed through late July on the return of FPI buying (+â‚¹20,200 crore net in equities), a stronger rupee and June IIP at a 23-month high of 7.3%, offsetting the softer July manufacturing PMI of 53.5. Markets are positioned for a hold at the 3-5 August MPC, with the resolution due at 10:00 IST on 5 August.",
-      "change": "+695.80 vs prev",
-      "trend": "up",
-      "fetchedAt": "2026-08-03T12:00:00.000Z",
-      "fetchedBy": "manual"
-    }
-  ],
-  "sensex": [
-    {
-      "value": "77,250",
-      "asOf": "BSE close, 30 Apr 2026",
-      "note": "Closed firm despite FII selling; HDFC twins and Reliance kept the index supported.",
-      "fetchedAt": "2026-04-30T11:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "76,820",
-      "asOf": "BSE close, 15 May 2026",
-      "note": "Profit-taking after the April rally; banks under pressure.",
-      "change": "-430 vs prev",
-      "trend": "down",
-      "fetchedAt": "2026-05-15T11:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "75,867.80",
-      "asOf": "BSE close, 27 May 2026",
-      "note": "SENSEX shed 142 points (-0.19%) to close at 75,867.80 on 27 May 2026 on global risk-off. Top losers: ITC (-3.15%), HDFC Bank (-2.48%), Infosys (-0.51%). Top gainers: Tata Motors (+4.62%), Power Grid (+2.72%), NTPC (+2.07%).",
-      "change": "-952.20 vs prev",
-      "trend": "down",
-      "fetchedAt": "2026-05-27T11:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "75,315.04",
-      "asOf": "BSE close, 29 May 2026",
-      "note": "SENSEX closed higher by 77.05 points (+0.10%) at 75,315.04 on 29 May 2026. Mild pre-MPC drift; banks and IT pack quiet. Markets watching NSO Q4 GDP release and IMD Stage-2 Long Range Forecast both scheduled for today.",
-      "change": "-552.76 vs prev",
-      "trend": "down",
-      "fetchedAt": "2026-05-29T10:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "74,775.74",
-      "asOf": "Yahoo Finance Â· 2026-05-29",
-      "note": "BSE SENSEX latest price from Yahoo Finance (BSE). Auto-refreshes during market hours.",
-      "fetchedAt": "2026-05-29T11:39:24.795Z",
-      "fetchedBy": "auto",
-      "change": "-539.30 vs prev",
-      "trend": "down"
-    },
-    {
-      "value": "74,059.17",
-      "asOf": "Yahoo Finance Â· 2026-06-02",
-      "note": "BSE SENSEX latest price from Yahoo Finance (BSE). Auto-refreshes during market hours.",
-      "fetchedAt": "2026-06-02T07:04:02.641Z",
-      "fetchedBy": "auto",
-      "change": "-716.57 vs prev",
-      "trend": "down"
-    },
-    {
-      "value": "74,360.01",
-      "asOf": "Yahoo Finance Â· 2026-06-04",
-      "note": "BSE SENSEX latest price from Yahoo Finance (BSE). Auto-refreshes during market hours.",
-      "fetchedAt": "2026-06-04T11:41:57.904Z",
-      "fetchedBy": "auto",
-      "change": "+300.84 vs prev",
-      "trend": "up"
-    },
-    {
-      "value": "77,569.39",
-      "asOf": "BSE close, 10 Jul 2026",
-      "note": "SENSEX closed at 77,569.39 on 10 July 2026, up 828 points (+1.08%), tracking firm Asian and US cues and renewed institutional buying. PSU banks, realty and technology led. The index has rebounded strongly from early-June lows near 74,000 as FPI selling eased and the Q1 FY27 earnings season opened.",
-      "change": "+3,209.38 vs prev",
-      "trend": "up",
-      "fetchedAt": "2026-07-10T11:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "77,185.43",
-      "asOf": "BSE close, 15 Jul 2026",
-      "note": "SENSEX rose 130.49 points (+0.17%) to close at 77,185.43 on 15 July 2026, ending well off the intraday high (up as much as 469 points at midday) as financials, capital goods and oil and gas offset drag from metals, IT and FMCG. The index has eased from its 10 July high near 77,570 amid a record-low rupee and elevated crude.",
-      "change": "-383.96 vs prev",
-      "trend": "down",
-      "fetchedAt": "2026-07-16T11:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "78,639.03",
-      "asOf": "BSE, 3 Aug 2026",
-      "note": "BSE SENSEX at 78,639.03 during the 3 August 2026 session, up roughly 1,454 points from the 77,185.43 close on 15 July. The move mirrors the NIFTY's recovery on renewed foreign inflows, firmer industrial output and an easing rupee-side risk premium, with the market awaiting the RBI's policy resolution on 5 August.",
-      "change": "+1,453.60 vs prev",
-      "trend": "up",
-      "fetchedAt": "2026-08-03T12:00:00.000Z",
-      "fetchedBy": "manual"
-    }
-  ],
   "wacr": [
     {
       "value": "5.30",
@@ -1306,26 +973,6 @@
       "change": "-0.08 vs prev",
       "trend": "down",
       "fetchedAt": "2026-08-03T14:00:00.000Z",
-      "fetchedBy": "manual"
-    }
-  ],
-  "next-mpc": [
-    {
-      "value": "3 to 5 Aug 2026",
-      "asOf": "RBI MPC Calendar, FY27",
-      "note": "Next RBI Monetary Policy Committee meeting: 3, 4 and 5 August 2026, with the resolution announced at ~10:00 AM IST on Wednesday 5 August. The June review held the repo at 5.25% for a third straight time with a neutral stance, cut FY27 growth to 6.6% and raised FY27 inflation to 5.1%. With June CPI at a 16-month high of 4.38% (above target) but growth softening, the August decision is finely balanced; a hold is the base case. Later FY27 announcement dates: 7 Oct and 4 Dec 2026.",
-      "change": "Confirmed",
-      "trend": "flat",
-      "fetchedAt": "2026-07-13T11:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "5 Aug 2026, 10:00 IST",
-      "asOf": "RBI MPC, meeting underway",
-      "note": "The 3 to 5 August 2026 MPC meeting began today, with Governor Sanjay Malhotra to announce the resolution at 10:00 IST on Wednesday 5 August (live on the RBI website, YouTube and X). A Business Standard poll of economists points to a hold at 5.25% for a fourth consecutive meeting. The data pack is genuinely two-sided: June CPI at a 16-month high of 4.38% with core above 4%, M3 at 12.5% and credit at 17.7% argue against easing, while the July manufacturing PMI at a near five-year low of 53.5, a 13% season-to-date monsoon deficit and a below-normal 94%-of-LPA August-September outlook argue against tightening. Remaining FY27 announcement dates: 7 Oct and 4 Dec 2026.",
-      "change": "In progress",
-      "trend": "flat",
-      "fetchedAt": "2026-08-03T12:00:00.000Z",
       "fetchedBy": "manual"
     }
   ],
@@ -1435,132 +1082,6 @@
       "fetchedBy": "manual",
       "change": "+1.60 vs prev",
       "trend": "up"
-    }
-  ],
-  "pib-releases": [
-    {
-      "value": "GST Apr",
-      "asOf": "PIB, 1 May 2026",
-      "note": "Ministry of Finance release: Gross GST revenue â‚¹2,42,702 cr in April 2026 (+8.7% YoY), best-ever April. Net of refunds: â‚¹2,10,909 cr (+7.3%).",
-      "fetchedAt": "2026-05-01T11:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "Trade Apr",
-      "asOf": "PIB, 15 May 2026",
-      "note": "Ministry of Commerce release: Merchandise trade deficit at $28.4 B in April 2026, the highest on record for the month. Exports +13.78% YoY to $41.6 B; imports +10% to $71.9 B.",
-      "change": "Released",
-      "trend": "flat",
-      "fetchedAt": "2026-05-15T11:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "Pre-MPC",
-      "asOf": "PIB, 27 May 2026",
-      "note": "RBI release: 6th Bi-monthly MPC Meeting calendar confirmed for 3, 4 and 5 June 2026. Governor's statement at ~10:00 AM IST on Friday 5 June. Two other PIB releases this week: MoSPI Q4 GDP press note scheduled 29 May; Ministry of Coal April production +5.2% YoY.",
-      "change": "Three releases",
-      "trend": "up",
-      "fetchedAt": "2026-05-27T11:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "GDP + LRF",
-      "asOf": "PIB, 29 May 2026",
-      "note": "Two flagship releases today (29 May 2026). 1) MoSPI/NSO: Provisional Estimates of Annual GDP for FY 2025-26 with Q4 estimates â€” FY26 real GDP 7.6% under the New Series, base year 2022-23, replacing 2011-12. 2) IMD: Stage-2 (final) Long Range Forecast for the 2026 Southwest Monsoon, press conference 09:30 IST New Delhi. Final pre-MPC data pack now in committee hands.",
-      "change": "Two releases",
-      "trend": "up",
-      "fetchedAt": "2026-05-29T12:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "Data day",
-      "asOf": "PIB, 1 Jun 2026",
-      "note": "Cluster of releases on 1 June 2026. 1) Ministry of Finance: gross GST â‚¹1,94,184 cr in May (+3.2% YoY). 2) MoSPI: first IIP under the new 2022-23 base series, industrial output +4.9% in April. 3) HSBC/S&P Global: India Manufacturing PMI final 55.0 for May, a three-month high. All feed the committee's pack ahead of the 3 to 5 June RBI MPC.",
-      "change": "Three releases",
-      "trend": "up",
-      "fetchedAt": "2026-06-01T12:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "CPI Jun",
-      "asOf": "PIB, 13 Jul 2026",
-      "note": "MoSPI CPI release: June 2026 retail inflation at 4.38%, a 16-month high and the first breach of the RBI's 4% target since early 2025, with food inflation (CFPI) at 5.32%. Caps a heavy data fortnight: GST June â‚¹1,94,812 cr (+13.9% YoY, released 1 July), IIP May +5.1% (29 June), HSBC Manufacturing PMI June 54.2 (1 July) and RBI bank-credit growth at a two-year high of 18.6%. Together they frame a picture of firm activity but re-accelerating prices ahead of the 5 August MPC.",
-      "change": "Data fortnight",
-      "trend": "up",
-      "fetchedAt": "2026-07-13T12:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "Pre-MPC pack",
-      "asOf": "PIB, 31 Jul to 3 Aug 2026",
-      "note": "The final data cluster before the 5 August MPC. 1) Ministry of Finance (1 Aug): gross GST revenue â‚¹2.11 lakh crore in July, up 15.4% YoY â€” CGST â‚¹39,835 cr, SGST â‚¹47,881 cr, IGST â‚¹1.23 lakh cr; domestic collections +10.1% to â‚¹1.45 lakh cr and imports +28.8% to â‚¹66,511 cr; net of refunds â‚¹1.81 lakh cr (+15.8%). 2) MoSPI/DPIIT (31 Jul): nine core infrastructure industries grew 5.0% in June, a five-month high (1.1% in June 2025, 3.2% in May 2026), on cement, electricity and iron ore â€” the first prints on the new 2022-23 base with iron ore added as a ninth sector; Q1 FY27 core output +3.6% vs 1.0% a year earlier. 3) MoSPI (31 Jul): IIP +7.3% in June against a revised 5.0% in May, the fastest in nearly two years. 4) CGA (31 Jul): fiscal deficit â‚¹3.1 lakh crore in April-June, 18.2% of the FY27 budget target. 5) HSBC/S&P Global (3 Aug): Manufacturing PMI 53.5 for July, a near five-year low. Activity data are firm, the survey data are softening, and inflation risk is the binding constraint.",
-      "change": "Five releases",
-      "trend": "up",
-      "fetchedAt": "2026-08-03T12:30:00.000Z",
-      "fetchedBy": "manual"
-    }
-  ],
-  "monsoon-onset": [
-    {
-      "value": "Forecast",
-      "asOf": "IMD First LRF, 15 Apr 2026",
-      "note": "IMD long-range forecast: monsoon to onset over Kerala around 26 May 2026 (Â±4 days), 5 days ahead of the normal 1 June date. Quantum forecast 92% of LPA (below normal).",
-      "fetchedAt": "2026-04-15T11:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "Andaman",
-      "asOf": "IMD, 16 May 2026",
-      "note": "Southwest monsoon arrived over the Andaman & Nicobar Islands on 16 May 2026, 6 days earlier than IMD's forecast. Westerlies established at 925 hPa; OLR over Indian Ocean below 200 W/mÂ².",
-      "change": "Onset begun",
-      "trend": "up",
-      "fetchedAt": "2026-05-16T11:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "Kerala due",
-      "asOf": "IMD, 27 May 2026",
-      "note": "Kerala onset expected within days (target 26 May Â±4 days), 5 days ahead of normal. Onset criteria: 60% of rainfall stations recording >2.5mm on two consecutive days + westerly winds up to 600 hPa + OLR <200 W/mÂ². Expected advance: Mumbai ~11 June, Delhi ~last week of June.",
-      "change": "Advancing",
-      "trend": "up",
-      "fetchedAt": "2026-05-27T11:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "Stage-2 LRF",
-      "asOf": "IMD, 29 May 2026",
-      "note": "IMD released its Stage-2 (final) Long Range Forecast for the 2026 Southwest Monsoon at a press conference at Mahika Hall, Ministry of Earth Sciences, New Delhi at 09:30 IST on 29 May 2026. Kerala onset declaration still pending as of release window â€” within the 26 May Â±4 day forecast band. Andaman onset already on 16 May (6 days early).",
-      "change": "Stage-2 LRF",
-      "trend": "up",
-      "fetchedAt": "2026-05-29T04:00:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "Kerala onset",
-      "asOf": "IMD, late May 2026",
-      "note": "The southwest monsoon set in over Kerala in late May 2026 (around 24 to 26 May), roughly a week ahead of the normal 1 June onset date and among the earliest arrivals in years. It is now advancing northward; expected to reach Mumbai around 11 June and Delhi by the last week of June. An early, well-distributed monsoon would support Kharif sowing and ease food-inflation risk, though the season's quantum is forecast below normal at 92% of LPA.",
-      "change": "Onset over Kerala",
-      "trend": "up",
-      "fetchedAt": "2026-05-31T11:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "Full coverage",
-      "asOf": "IMD, 9 Jul 2026",
-      "note": "The southwest monsoon covered the entire country by 9 July 2026, just one day after the normal date, completing a timely advance after the early Kerala onset. Cumulative rainfall for the season is running close to normal, but IMD expects overall July to be slightly below normal, with rain deficits likely over the Indo-Gangetic Plains, south India and the northeast, and better rainfall over Kerala, east-central India and the western Himalayas. A well-timed but below-normal-quantum season keeps Kharif sowing on track while leaving some food-inflation risk.",
-      "change": "Covers whole country",
-      "trend": "up",
-      "fetchedAt": "2026-07-13T11:30:00.000Z",
-      "fetchedBy": "manual"
-    },
-    {
-      "value": "-13% season",
-      "asOf": "IMD, 31 Jul 2026 (half-season review)",
-      "note": "At the monsoon's halfway mark the season is running 13% below normal on cumulative June-to-July rainfall, despite July itself finishing 1% above normal. July staged the recovery â€” four successive low-pressure systems over central India swung that region from a 50% deficit in June to a 33% surplus in July â€” but it could not repair one of the driest Junes on record. Distribution stays poor: close to half of India's districts are still in deficient (-20 to -59%) or large-deficient (-60 to -99%) territory. Withdrawal-phase risk is now the story rather than onset: monsoon fully covered the country on 9 July, one day after normal.",
-      "change": "Deficit 13%",
-      "trend": "down",
-      "fetchedAt": "2026-08-03T11:30:00.000Z",
-      "fetchedBy": "manual"
     }
   ],
   "kharif-sowing": [
