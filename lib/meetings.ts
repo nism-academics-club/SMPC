@@ -313,10 +313,10 @@ export const meetings: Meeting[] = [
       "The combined October resolution reflects a clear tightening move: the SMPC raised the policy repo rate by 25 bps to 5.50% with a unanimous 5-0 vote while retaining a neutral, data-dependent stance. The committee's view was consistent with the need to anchor inflation expectations, protect real-rate defence and reinforce transmission discipline without signalling a pre-committed tightening cycle. The decision was framed as a measured, pre-emptive response to broadening inflation and external pressures, rather than an attempt to over-correct cyclical growth conditions.",
     next: "SMPC Review No. 5 scheduled for December 2026. The RBI's next MPC meets 3-5 December 2026.",
     documentUrl: "/documents/SMPC_Combined_October_2026_Decision.pdf",
-    rbiMatched: false,
+    rbiMatched: true,
     rbiDecisionUrl: "https://rbidocs.rbi.org.in/rdocs/PressRelease/PDFs/PR1264BEFCD8B9DE724239B1746EC9020C02AF.PDF",
     rbiMatchNote:
-      "Official RBI MPC text for 5-7 October 2026 records a unanimous 25 bps hike to 5.50% and describes the stance as calibrated tightening rather than neutral, so this is not an exact-match call on the stance even though the rate move aligns.",
+      "The RBI MPC also voted unanimously for a 25 bps hike to 5.50%, matching the SMPC's rate decision. The RBI described its stance as calibrated tightening rather than neutral, so the policy stances differed.",
     confetti: true,
   },
 ];

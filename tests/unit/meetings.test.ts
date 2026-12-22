@@ -1,6 +1,9 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { RbiBadge } from "@/components/MeetingBadges";
 import {
   adjacentMeetings,
   getMeeting,
@@ -39,6 +42,13 @@ describe("meeting data", () => {
       const file = path.join(process.cwd(), "public", decodeURIComponent(m.documentUrl));
       expect(existsSync(file), m.documentUrl).toBe(true);
     }
+  });
+
+  it("shows Review 4 as matched when its RBI rate decision aligns", () => {
+    const octoberReview = getMeeting(4)!;
+    const badge = renderToStaticMarkup(createElement(RbiBadge, { meeting: octoberReview }));
+
+    expect(badge).toContain("Matched RBI MPC");
   });
 });
 
