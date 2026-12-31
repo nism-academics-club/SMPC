@@ -23,7 +23,7 @@ import {
 } from "./rbi-releases";
 import { type CurrentRate, currentRates } from "./rbi-site";
 import type { SourceReader } from "./source-client";
-import { fixed, indiaMonth, inRange, MONTHS, pageText, toNumber } from "./source-parsing";
+import { fixed, indiaMonth, inRange, MONTHS, toNumber } from "./source-parsing";
 
 /**
  * Fetchers for India's official statistics: RBI pages, MoSPI's eSankhyiki API

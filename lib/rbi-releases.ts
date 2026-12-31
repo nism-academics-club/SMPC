@@ -56,7 +56,8 @@ const RELEASES_TRIED = 4;
  * fails instead: an older figure could replace a newer one already saved.
  */
 export async function readRelease(http: SourceReader, kind: ReleaseKind, parse: Parser): Promise<FetchResult> {
-  const found = await listDocuments(http, `/press-releases?${new URLSearchParams({ q: kind.search })}`);
+  const path = `/press-releases?${new URLSearchParams({ q: kind.search })}`;
+  const found = await listDocuments(http, path, { content_type: "press_releases", search: kind.search });
   const releases = found.filter((r) => kind.title.test(r.title)).slice(0, RELEASES_TRIED);
   if (!releases.length) throw new Error(`RBI's search finds no ${kind.name} release`);
   let problem: unknown;
@@ -241,6 +242,8 @@ export function parseCurrentAccount(html: string): FetchResult {
 // --- Household inflation expectations survey --------------------------------
 
 const SURVEYS = "/publications/inflation-expectations-survey-households-bi-monthly";
+/** The numbers RBI's site gives this survey. */
+const SURVEYS_QUERY = { content_type: "publications", terms: "393", series: "40464" };
 
 export function parseHouseholdExpectations(html: string): FetchResult {
   // Table 3 has a row for each survey round: the mean and median, each with its
@@ -259,7 +262,7 @@ export function parseHouseholdExpectations(html: string): FetchResult {
 }
 
 export async function fetchHouseholdExpectations(http: SourceReader): Promise<FetchResult> {
-  const [latest] = await listDocuments(http, SURVEYS);
+  const [latest] = await listDocuments(http, SURVEYS, SURVEYS_QUERY);
   if (!latest) throw new Error("RBI's list of Inflation Expectations Surveys is empty");
   return parseHouseholdExpectations(documentHtml(await http.text("RBI", latest.url), latest.url));
 }

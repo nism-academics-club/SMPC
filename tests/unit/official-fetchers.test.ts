@@ -287,7 +287,7 @@ describe("RBI press releases", () => {
 
   it("lists releases newest first, and by number within a day", async () => {
     mockFetch({ [SEARCH]: list(item(1, "B"), item(2, "C"), item(9, "A", "2026-12-24T11:00:00"), item(3, "D", "2026-12-29T00:00:00")) });
-    expect((await listDocuments(new SourceReader(), "/press-releases?q=x")).map((r) => r.title)).toEqual(["D", "C", "B", "A"]);
+    expect((await listDocuments(new SourceReader(), "/press-releases?q=x", {})).map((r) => r.title)).toEqual(["D", "C", "B", "A"]);
   });
 
   it("reads rows without end tags and inside nested tables", () => {
@@ -365,6 +365,22 @@ describe("RBI press releases", () => {
   it("reports the parse error when no recent release is readable", async () => {
     mockFetch({ "r-64152": release(64152, "<p>New layout</p>"), "r-64146": release(64146, "<p>New layout</p>"), [SEARCH]: moneyMarketList });
     await expect(run("rbi-laf")).rejects.toThrow("Net liquidity (₹ crore) was not found");
+  });
+
+  it("asks RBI's data service when a page comes without its list", async () => {
+    const answer = { items: [item(64146, "Money Market Operations as on December 07, 2026")] };
+    const mock = mockFetch({
+      "services.rbi.org.in": answer,
+      "r-64146": release(64146, moneyMarket("December 07, 2026")),
+      [SEARCH]: rbiPage("/press-releases", { sections: [] }),
+    });
+    expect(await run("rbi-laf")).toMatchObject({ asOf: expect.stringContaining("December 07") });
+    expect(mock.mock.calls[1]?.[0]).toContain("content_type=press_releases&search=Money+Market+Operations+as+on");
+  });
+
+  it("names RBI's data service when that is down too", async () => {
+    mockFetch({ "services.rbi.org.in": new Response("", { status: 502 }), [SEARCH]: rbiPage("/press-releases", { sections: [] }) });
+    await expect(run("rbi-laf")).rejects.toThrow("RBI's data service answered HTTP 502");
   });
 
   it("says so when RBI has no release of the kind at all", async () => {
