@@ -1,6 +1,7 @@
 import type { FetchResult } from "./fetchers";
+import { documentHtml, listDocuments } from "./rbi-site";
 import type { SourceReader } from "./source-client";
-import { fixed, formFields, indiaMonth, inRange, pageText, rowNumbers, tableRows, toNumber } from "./source-parsing";
+import { fixed, inRange, pageText, rowNumbers, tableRows, toNumber } from "./source-parsing";
 
 /**
  * RBI press releases: finding the newest one of a kind, and reading the
@@ -8,23 +9,39 @@ import { fixed, formFields, indiaMonth, inRange, pageText, rowNumbers, tableRows
  */
 
 type Parser = (html: string) => FetchResult | null;
-type ReleaseKind = { name: string; title: RegExp };
+/** `search` goes to the site's search, which looks for the phrase in titles. */
+type ReleaseKind = { name: string; search: string; title: RegExp };
 
-const PRESS_RELEASES = "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx";
-export const MONEY_MARKET: ReleaseKind = { name: "Money Market Operations", title: /^Money Market Operations as on / };
-export const WSS: ReleaseKind = { name: "Weekly Statistical Supplement", title: /Weekly Statistical Supplement\s*[–-]\s*Extract/ };
+export const MONEY_MARKET: ReleaseKind = {
+  name: "Money Market Operations",
+  search: "Money Market Operations as on",
+  title: /^Money Market Operations as on /,
+};
+export const WSS: ReleaseKind = {
+  name: "Weekly Statistical Supplement",
+  search: "Weekly Statistical Supplement",
+  title: /Weekly Statistical Supplement\s*[–-]\s*Extract/,
+};
 export const MPC_RESOLUTION: ReleaseKind = {
   name: "Monetary Policy Statement",
+  search: "Resolution of the Monetary Policy Committee",
   title: /^Monetary Policy Statement.*Resolution of the Monetary Policy Committee/,
 };
-export const GOVERNORS_STATEMENT: ReleaseKind = { name: "Governor's Statement", title: /^Governor's Statement/ };
+export const GOVERNORS_STATEMENT: ReleaseKind = {
+  name: "Governor's Statement",
+  // RBI's firewall turns away a straight apostrophe.
+  search: "Governor’s Statement",
+  title: /^Governor[’']s Statement/,
+};
 export const CORPORATE_SECTOR: ReleaseKind = {
   name: "Private Corporate Business Sector",
+  search: "Performance of Private Corporate Business Sector",
   title: /^Performance of Private Corporate Business Sector during Q[1-4]/,
 };
 export const BALANCE_OF_PAYMENTS: ReleaseKind = {
   name: "quarterly Balance of Payments",
-  title: /^Developments in India's Balance of Payments during the \w+ Quarter/,
+  search: "Balance of Payments during",
+  title: /^Developments in India[’']s Balance of Payments during the\s+\w+ Quarter/,
 };
 
 // --- Finding releases -------------------------------------------------------
@@ -32,56 +49,27 @@ export const BALANCE_OF_PAYMENTS: ReleaseKind = {
 /** How many releases to open before giving up on finding a figure. */
 const RELEASES_TRIED = 4;
 
-/** Links to press releases of one kind on one of RBI's lists, newest first. */
-export function findReleases(html: string, kind: { title: RegExp }): string[] {
-  const ids = new Set<number>();
-  for (const m of html.matchAll(/<a\b[^>]*\bprid=(\d+)[^>]*>([\s\S]*?)<\/a>/gi)) {
-    if (kind.title.test(pageText(m[2] ?? "").replace(/&ndash;|&#8211;/g, "–"))) ids.add(Number(m[1]));
-  }
-  return [...ids].sort((a, b) => b - a).map((id) => `${PRESS_RELEASES}?prid=${id}`);
-}
-
-/**
- * Releases of one kind, newest first. RBI's plain list has only the current
- * month and starts empty, so this carries on with the archive: all releases of
- * this year, then of last year. Each is asked for only when the search gets there.
- */
-async function* releases(http: SourceReader, kind: ReleaseKind, now: Date): AsyncGenerator<string> {
-  const seen = new Set<string>();
-  const fresh = (html: string) => findReleases(html, kind).filter((url) => !seen.has(url) && seen.add(url));
-
-  const thisMonth = await http.text("RBI", PRESS_RELEASES);
-  yield* fresh(thisMonth);
-
-  const month = indiaMonth(now);
-  const year = Math.floor(month / 12);
-  // In January the plain list already is this year's.
-  for (const y of month % 12 === 0 ? [year - 1] : [year, year - 1]) {
-    // hdnMonth "0" is the site's "All Months".
-    yield* fresh(await http.text("RBI", PRESS_RELEASES, { ...formFields(thisMonth), hdnYear: String(y), hdnMonth: "0" }));
-  }
-}
-
 /**
  * Reads the newest release that has the figure. A release that can't be parsed,
  * or for which `parse` returns null, is passed over for the one before it, so
  * one odd release doesn't stop a card. If RBI fails to serve a release this
  * fails instead: an older figure could replace a newer one already saved.
  */
-export async function readRelease(http: SourceReader, kind: ReleaseKind, parse: Parser, now = new Date()): Promise<FetchResult> {
+export async function readRelease(http: SourceReader, kind: ReleaseKind, parse: Parser): Promise<FetchResult> {
+  const found = await listDocuments(http, `/press-releases?${new URLSearchParams({ q: kind.search })}`);
+  const releases = found.filter((r) => kind.title.test(r.title)).slice(0, RELEASES_TRIED);
+  if (!releases.length) throw new Error(`RBI's search finds no ${kind.name} release`);
   let problem: unknown;
-  let tried = 0;
-  for await (const url of releases(http, kind, now)) {
-    const html = await http.text("RBI", url);
+  for (const { url } of releases) {
+    const page = await http.text("RBI", url);
     try {
-      const reading = parse(html);
+      const reading = parse(documentHtml(page, url));
       if (reading) return reading;
     } catch (e) {
       problem ??= e;
     }
-    if (++tried === RELEASES_TRIED) break;
   }
-  throw problem ?? new Error(tried ? `RBI's recent ${kind.name} releases don't have this figure` : `RBI's archive lists no ${kind.name} release`);
+  throw problem ?? new Error(`RBI's recent ${kind.name} releases don't have this figure`);
 }
 
 // --- Money Market Operations ------------------------------------------------
@@ -252,9 +240,7 @@ export function parseCurrentAccount(html: string): FetchResult {
 
 // --- Household inflation expectations survey --------------------------------
 
-const PUBLICATIONS = "https://www.rbi.org.in/Scripts/PublicationsView.aspx";
-const SURVEY_LIST =
-  "https://www.rbi.org.in/Scripts/BimonthlyPublications.aspx?head=Inflation%20Expectations%20Survey%20of%20Households%20-%20Bi-monthly";
+const SURVEYS = "/publications/inflation-expectations-survey-households-bi-monthly";
 
 export function parseHouseholdExpectations(html: string): FetchResult {
   // Table 3 has a row for each survey round: the mean and median, each with its
@@ -273,8 +259,7 @@ export function parseHouseholdExpectations(html: string): FetchResult {
 }
 
 export async function fetchHouseholdExpectations(http: SourceReader): Promise<FetchResult> {
-  const list = await http.text("RBI", SURVEY_LIST);
-  const ids = [...list.matchAll(/PublicationsView\.aspx\?id=(\d+)/gi)].map((m) => Number(m[1]));
-  if (!ids.length) throw new Error("RBI's list of Inflation Expectations Surveys is empty or its layout changed");
-  return parseHouseholdExpectations(await http.text("RBI", `${PUBLICATIONS}?id=${Math.max(...ids)}`));
+  const [latest] = await listDocuments(http, SURVEYS);
+  if (!latest) throw new Error("RBI's list of Inflation Expectations Surveys is empty");
+  return parseHouseholdExpectations(documentHtml(await http.text("RBI", latest.url), latest.url));
 }

@@ -76,7 +76,12 @@ async function attempt(source: string, url: string, body?: string): Promise<{ bo
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       ...(body !== undefined && { method: "POST", body }),
     });
-    if (res.ok) return { body: await res.text() };
+    if (res.ok) {
+      const text = await res.text();
+      // RBI's firewall refuses a request with an ordinary 200 answer.
+      if (/<title>Request Rejected<\/title>/i.test(text)) return { error: new Error(`${source} refused the request`), retry: false };
+      return { body: text };
+    }
     // MoSPI's gateway now and then refuses a valid request with an HTML 400 page. Its API's own refusals are JSON.
     const gatewayRefusal = res.status === 400 && Boolean(res.headers.get("content-type")?.includes("text/html"));
     return { error: new Error(`${source} answered HTTP ${res.status}`), retry: gatewayRefusal || RETRY_STATUS.has(res.status) };

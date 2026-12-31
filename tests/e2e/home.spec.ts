@@ -41,8 +41,10 @@ test.describe("home page", () => {
 
   test("server-renders the indicator board and filters it", async ({ page }) => {
     await page.goto("/#flashcards");
-    const cards = page.locator("#flashcards article");
+    const cards = page.locator("#flashcards [data-indicator]");
     await expect(cards).toHaveCount(39);
+    await expect(page.locator("#flashcards article")).toHaveCount(8);
+    await expect(page.getByRole("region", { name: "Global" }).getByRole("listitem")).toHaveCount(5);
     await page.getByRole("button", { name: "Inflation", exact: true }).click();
     await expect(page.getByRole("button", { name: "Inflation", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(cards).toHaveCount(5);

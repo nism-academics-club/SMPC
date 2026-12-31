@@ -3,35 +3,12 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { IndicatorView } from "@/lib/board";
-import { categories, type Category, type Frequency } from "@/lib/indicators";
+import { categories, headlineIds, type Category } from "@/lib/indicators";
 
 // Only needed once a card is opened, so it stays out of the first download.
 const HistoryModal = dynamic(() => import("./HistoryModal").then((m) => m.HistoryModal), { ssr: false });
 
 const POLL_MS = 5 * 60_000;
-
-const categoryColor: Record<Category, string> = {
-  "Policy rates & liquidity": "bg-rbi-teal text-white",
-  Inflation: "bg-rose-100 text-rose-800 dark:bg-rose-400/15 dark:text-rose-200",
-  "Growth & activity": "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200",
-  "Money & credit": "bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200",
-  "Markets & external sector": "bg-indigo-100 text-indigo-800 dark:bg-indigo-400/15 dark:text-indigo-200",
-  "Monsoon & agriculture": "bg-lime-100 text-lime-800 dark:bg-lime-400/15 dark:text-lime-200",
-  Global: "bg-sky-100 text-sky-800 dark:bg-sky-400/15 dark:text-sky-200",
-  Projections: "bg-orange-100 text-orange-800 dark:bg-orange-400/15 dark:text-orange-200",
-  "Financial stability": "bg-violet-100 text-violet-800 dark:bg-violet-400/15 dark:text-violet-200",
-};
-
-const frequencyLabel: Record<Frequency, string> = {
-  live: "Live",
-  daily: "Daily",
-  weekly: "Weekly",
-  fortnightly: "Fortnightly",
-  monthly: "Monthly",
-  "bi-monthly": "Bi-monthly",
-  quarterly: "Quarterly",
-  "as-released": "As released",
-};
 
 function TrendArrow({ trend }: { trend?: IndicatorView["trend"] }) {
   if (trend === "up")
@@ -49,111 +26,78 @@ function TrendArrow({ trend }: { trend?: IndicatorView["trend"] }) {
   return <span className="inline-block h-1 w-3 rounded-sm bg-fg-muted/40" />;
 }
 
-function Card({
-  indicator,
-  onOpen,
-  flashing,
-}: {
-  indicator: IndicatorView;
-  onOpen: (id: string) => void;
-  flashing: boolean;
-}) {
-  const isAuto = Boolean(indicator.fetcher);
+type ItemProps = { indicator: IndicatorView; onOpen: (id: string) => void; flashing: boolean };
 
+/** The name, stretched over its whole card or row, so a click anywhere opens the history. */
+function OpenButton({ indicator, onOpen, className }: Omit<ItemProps, "flashing"> & { className: string }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(indicator.id)}
+      aria-haspopup="dialog"
+      className={`text-left after:absolute after:inset-0 focus:outline-none ${className}`}
+    >
+      {indicator.label}
+    </button>
+  );
+}
+
+function Change({ indicator }: { indicator: IndicatorView }) {
+  if (!indicator.change) return null;
+  return (
+    <span className="inline-flex max-w-full items-center gap-1 text-[11px] font-medium text-fg-muted/85">
+      <TrendArrow trend={indicator.trend} />
+      <span className="truncate">{indicator.change.replace(/ vs prev$/, "")}</span>
+    </span>
+  );
+}
+
+const hasValue = (i: IndicatorView) => i.historyCount > 0;
+
+function HeadlineCard({ indicator, onOpen, flashing }: ItemProps) {
   return (
     <article
-      className={`group relative flex flex-col rounded-2xl border bg-surface p-4 text-left shadow-card transition duration-200 ring-1 ring-fg/5 focus-within:border-accent ${
-        flashing
-          ? "border-accent ring-2 ring-rbi-tealLight shadow-[0_0_0_1px_rgba(28,184,212,0.25)]"
-          : "border-fg/10 hover:border-accent/60"
+      data-indicator={indicator.id}
+      className={`relative flex flex-col justify-between rounded-2xl border bg-surface p-4 shadow-card transition focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/40 ${
+        flashing ? "border-accent ring-2 ring-rbi-tealLight" : "border-fg/10 hover:border-accent/60"
       }`}
     >
-      <div className="absolute inset-x-4 top-0 h-1 rounded-full bg-linear-to-r from-rbi-teal via-sky-400 to-indigo-400" />
-
-      <div className="mt-2 flex items-start justify-between gap-2">
-        <span
-          className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] ${categoryColor[indicator.category]}`}
-        >
-          {indicator.category}
-        </span>
-        <div className="flex items-center gap-1.5">
-          <span className="inline-block rounded-full bg-fg/5 px-2 py-0.5 text-[10px] font-medium text-fg-muted/70">
-            {frequencyLabel[indicator.frequency]}
-          </span>
-          {isAuto && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-accent">
-              <span className="live-dot inline-block h-1.5 w-1.5 rounded-full bg-rbi-teal" />
-              Auto
-            </span>
-          )}
-        </div>
-      </div>
-
-      <div className="mt-4 flex items-start justify-between gap-3">
-        <div>
-          <p className="text-[10px] font-medium uppercase tracking-[0.22em] text-fg-muted/70">Indicator</p>
-          <h3 className="mt-2 text-base font-semibold leading-snug text-fg">
-            {/* Stretched over the whole card, so the card opens the history on click. */}
-            <button
-              type="button"
-              onClick={() => onOpen(indicator.id)}
-              aria-haspopup="dialog"
-              className="text-left after:absolute after:inset-0 after:rounded-2xl focus:outline-none"
-            >
-              {indicator.label}
-            </button>
-          </h3>
-        </div>
-      </div>
-
-      <div className="mt-5 rounded-2xl border border-fg/10 bg-fg/3 p-4">
-        <div className="flex items-end justify-between gap-3">
-          <div className="flex items-end gap-2">
-            <span
-              className={`font-display text-3xl leading-none transition ${
-                flashing ? "text-accent" : "text-fg"
-              }`}
-            >
-              {indicator.value}
-            </span>
-            {indicator.unit && <span className="mb-1 text-sm text-fg-muted/70">{indicator.unit}</span>}
-          </div>
-
-          {indicator.change && (
-            <div className="flex items-center gap-1.5 rounded-full bg-fg/5 px-2 py-1 text-[11px] font-medium text-fg-muted/85">
-              <TrendArrow trend={indicator.trend} />
-              <span>{indicator.change}</span>
-            </div>
-          )}
-        </div>
-
-        <div className="mt-3 flex items-center justify-between gap-2 text-[11px] text-fg-muted/70">
-          <span>As of</span>
-          <span className="text-right text-fg-muted/75">{indicator.asOf}</span>
-        </div>
-      </div>
-
-      <p className="mt-4 text-xs leading-relaxed text-fg-muted/75 line-clamp-3">{indicator.note}</p>
-
-      <div className="mt-5 border-t border-fg/10 pt-4 text-[11px] text-fg-muted/70">
-        <div className="flex items-start justify-between gap-2">
-          <span>Source</span>
-          <a
-            href={indicator.sourceUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="relative z-10 max-w-[60%] truncate text-right text-accent hover:text-accent-strong transition"
-          >
-            {indicator.source} ↗
-          </a>
-        </div>
-      </div>
-
-      <div aria-hidden className="mt-5 inline-flex items-center gap-1 text-[11px] font-medium text-accent">
-        View full history ({indicator.historyCount})
-        <svg className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path d="M7 5l5 5-5 5V5z" /></svg>
+      <h3 className="text-sm font-semibold leading-snug text-fg">
+        <OpenButton indicator={indicator} onOpen={onOpen} className="after:rounded-2xl" />
+      </h3>
+      <div>
+        <p className="mt-4 flex flex-wrap items-baseline gap-x-1.5">
+          <span className={`font-display text-3xl leading-none ${flashing ? "text-accent" : "text-fg"}`}>{hasValue(indicator) ? indicator.value : "–"}</span>
+          {indicator.unit && <span className="text-sm text-fg-muted/75">{indicator.unit}</span>}
+        </p>
+        <div className="mt-2 h-4"><Change indicator={indicator} /></div>
+        <p className="mt-2 text-[11px] leading-snug text-fg-muted/75">{indicator.asOf}</p>
       </div>
     </article>
+  );
+}
+
+function Row({ indicator, onOpen, flashing }: ItemProps) {
+  return (
+    <li
+      data-indicator={indicator.id}
+      className={`relative flex items-start justify-between gap-4 px-4 py-3 transition focus-within:bg-accent/10 hover:bg-fg/4 ${flashing ? "bg-accent/10" : ""}`}
+    >
+      <div className="min-w-0">
+        <OpenButton indicator={indicator} onOpen={onOpen} className="text-sm font-medium leading-snug text-fg" />
+        <p className="mt-0.5 text-[11px] leading-snug text-fg-muted/75">
+          {indicator.asOf}
+          {!indicator.fetcher && " · Logged by hand"}
+        </p>
+      </div>
+      <div className="flex max-w-[45%] shrink-0 flex-col items-end">
+        <p className="whitespace-nowrap">
+          <span className={`text-base font-semibold tabular-nums ${flashing ? "text-accent" : "text-fg"}`}>{hasValue(indicator) ? indicator.value : "–"}</span>
+          {indicator.unit && hasValue(indicator) && <span className="ml-1 text-xs text-fg-muted/75">{indicator.unit}</span>}
+        </p>
+        <Change indicator={indicator} />
+      </div>
+    </li>
   );
 }
 
@@ -187,7 +131,7 @@ export function Flashcards({ initial = [] }: { initial?: IndicatorView[] }) {
 
   // Values change at most a few times a day (cron refresh or a member logging
   // a value), so poll quietly every few minutes and whenever the tab regains
-  // focus, and flash any card whose value moved.
+  // focus, and highlight any indicator whose value moved.
   useEffect(() => {
     const flash = (ids: string[]) => {
       if (ids.length === 0) return;
@@ -230,7 +174,7 @@ export function Flashcards({ initial = [] }: { initial?: IndicatorView[] }) {
     };
   }, []);
 
-  // Re-pulls the card grid from /api/indicators. Writing new history entries
+  // Re-pulls the board from /api/indicators. Writing new history entries
   // (/api/refresh) needs the server secret, so it isn't exposed to visitors.
   async function onRefresh() {
     setRefreshing(true);
@@ -247,10 +191,20 @@ export function Flashcards({ initial = [] }: { initial?: IndicatorView[] }) {
     }
   }
 
-  const visible = useMemo(
-    () => (filter === "All" ? data : data.filter((i) => i.category === filter)),
+  // "All" lifts the headline indicators out of their groups; a single group shows everything in it.
+  const headlines = useMemo(
+    () => (filter === "All" ? headlineIds.flatMap((id) => data.find((i) => i.id === id) ?? []) : []),
     [filter, data]
   );
+  const groups = useMemo(
+    () =>
+      categories
+        .filter((c) => filter === "All" || filter === c)
+        .map((name) => ({ name, items: data.filter((i) => i.category === name && !(filter === "All" && headlineIds.includes(i.id))) }))
+        .filter((g) => g.items.length > 0),
+    [filter, data]
+  );
+  const item = (i: IndicatorView) => ({ indicator: i, onOpen: setOpenId, flashing: flashIds.has(i.id) });
 
   const streamDot =
     syncState === "ok" ? "bg-emerald-400" : syncState === "loading" ? "bg-amber-400" : "bg-rose-500";
@@ -267,9 +221,9 @@ export function Flashcards({ initial = [] }: { initial?: IndicatorView[] }) {
               Market &amp; Policy Insights: Macroeconomic Flashcards
             </h2>
             <p className="mt-4 max-w-2xl text-fg-muted/70">
-              The SMPC indicator board. Cards marked Auto are refreshed twice a day from their
-              official sources; the rest are logged by committee members as each release comes
-              out. Click any card for the full change log.
+              The SMPC indicator board. Values are refreshed twice a day from their official
+              sources, except the few marked as logged by hand. Click any indicator for its
+              source and full history.
             </p>
           </div>
           <div className="text-right text-xs text-fg-muted/70">
@@ -318,16 +272,21 @@ export function Flashcards({ initial = [] }: { initial?: IndicatorView[] }) {
             Loading indicators…
           </div>
         ) : (
-          <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-            {visible.map((i) => (
-              <Card
-                key={i.id}
-                indicator={i}
-                onOpen={(id) => setOpenId(id)}
-                flashing={flashIds.has(i.id)}
-              />
-            ))}
-          </div>
+          <>
+            {headlines.length > 0 && (
+              <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+                {headlines.map((i) => <HeadlineCard key={i.id} {...item(i)} />)}
+              </div>
+            )}
+            <div className={`mt-8 gap-5 ${groups.length > 1 ? "lg:columns-2" : "max-w-3xl"}`}>
+              {groups.map((g) => (
+                <section key={g.name} aria-label={g.name} className="mb-5 break-inside-avoid overflow-hidden rounded-2xl border border-fg/10 bg-surface shadow-card">
+                  <h3 className="border-b border-fg/10 bg-fg/3 px-4 py-2.5 text-sm font-semibold text-accent">{g.name}</h3>
+                  <ul className="divide-y divide-fg/10">{g.items.map((i) => <Row key={i.id} {...item(i)} />)}</ul>
+                </section>
+              ))}
+            </div>
+          </>
         )}
 
         <p className="mt-10 text-xs text-fg-muted/70">

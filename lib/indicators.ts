@@ -52,6 +52,11 @@ export const categories = [
 ] as const;
 export type Category = (typeof categories)[number];
 
+/** Shown as large cards above the groups. The rest of the board is compact rows. */
+export const headlineIds: readonly string[] = [
+  "repo-rate", "cpi", "core-cpi", "gdp", "gsec-10y", "usd-inr", "fx-reserves", "laf",
+];
+
 // Cadence at which the underlying source actually publishes new data.
 // Shown on each card; automatic cards are refreshed by the /api/refresh cron job.
 export type Frequency =
@@ -87,8 +92,8 @@ export const indicators: Indicator[] = [
     label: "Policy Repo Rate",
     category: "Policy rates & liquidity",
     unit: "%",
-    source: "RBI Current Rates / Official policy repo page",
-    sourceUrl: "https://www.rbi.org.in/",
+    source: "RBI Current Rates",
+    sourceUrl: "https://www.rbi.org.in/current-rates",
     loggedBy: "Deputy Governor",
     description:
       "The rate at which the RBI lends short-term funds to commercial banks. Set by the MPC bi-monthly and published on the RBI's official Current Rates page.",
@@ -101,7 +106,7 @@ export const indicators: Indicator[] = [
     category: "Policy rates & liquidity",
     unit: "L Cr",
     source: "RBI Money Market Operations",
-    sourceUrl: "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx",
+    sourceUrl: "https://www.rbi.org.in/press-releases?q=Money+Market+Operations",
     loggedBy: "Deputy Governor",
     description:
       "Net liquidity absorbed / injected by the RBI under the Liquidity Adjustment Facility, including outstanding operations. Negative = banking system in deficit.",
@@ -114,7 +119,7 @@ export const indicators: Indicator[] = [
     category: "Policy rates & liquidity",
     unit: "%",
     source: "RBI Money Market Operations",
-    sourceUrl: "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx",
+    sourceUrl: "https://www.rbi.org.in/press-releases?q=Money+Market+Operations",
     loggedBy: "Deputy Governor",
     description:
       "Weighted average rate at which banks borrow overnight in the call money market. RBI's operating target, anchored within the LAF corridor.",
@@ -127,7 +132,7 @@ export const indicators: Indicator[] = [
     category: "Policy rates & liquidity",
     unit: "bps",
     source: "Computed from the call rate and the repo rate",
-    sourceUrl: "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx",
+    sourceUrl: "https://www.rbi.org.in/press-releases?q=Money+Market+Operations",
     loggedBy: "Deputy Governor",
     description:
       "Weighted average call rate minus the policy repo rate, in basis points. Near zero means money market rates follow the policy rate; well below zero means surplus liquidity is keeping them lower.",
@@ -140,7 +145,7 @@ export const indicators: Indicator[] = [
     category: "Policy rates & liquidity",
     unit: "%",
     source: "RBI Homepage Policy Rates",
-    sourceUrl: "https://www.rbi.org.in/",
+    sourceUrl: "https://www.rbi.org.in/current-rates",
     loggedBy: "Deputy Governor",
     description:
       "Share of net demand and time liabilities (NDTL) that banks must park as reserves with the RBI. A direct lever on durable system liquidity; changed infrequently.",
@@ -153,7 +158,7 @@ export const indicators: Indicator[] = [
     category: "Policy rates & liquidity",
     unit: "%",
     source: "RBI Homepage Policy Rates",
-    sourceUrl: "https://www.rbi.org.in/",
+    sourceUrl: "https://www.rbi.org.in/current-rates",
     loggedBy: "Deputy Governor",
     description:
       "Minimum share of NDTL banks must hold in liquid assets, mainly government securities. Anchors structural demand for G-Secs; changed infrequently.",
@@ -166,7 +171,7 @@ export const indicators: Indicator[] = [
     category: "Policy rates & liquidity",
     unit: "%",
     source: "RBI Current Rates",
-    sourceUrl: "https://www.rbi.org.in/",
+    sourceUrl: "https://www.rbi.org.in/current-rates",
     loggedBy: "Markets",
     description:
       "Cut-off yield on three-month government debt at the RBI's weekly auction. Shows where the market expects short-term rates to be.",
@@ -192,7 +197,7 @@ export const indicators: Indicator[] = [
     category: "Policy rates & liquidity",
     unit: "bps",
     source: "Computed from the 10-year yield and the repo rate",
-    sourceUrl: "https://www.rbi.org.in/",
+    sourceUrl: "https://www.rbi.org.in/current-rates",
     loggedBy: "Markets",
     description:
       "10-year government bond yield minus the policy repo rate, in basis points. Reflects what the bond market expects for growth, inflation and rates.",
@@ -258,7 +263,7 @@ export const indicators: Indicator[] = [
     category: "Inflation",
     unit: "%",
     source: "RBI Inflation Expectations Survey of Households",
-    sourceUrl: "https://www.rbi.org.in/Scripts/BimonthlyPublications.aspx",
+    sourceUrl: "https://www.rbi.org.in/publications/inflation-expectations-survey-households-bi-monthly",
     loggedBy: "Chief Economist",
     description:
       "Median inflation that urban households expect a year from now, from the RBI's survey released with each MPC decision. The level runs above actual inflation, so watch the direction.",
@@ -309,7 +314,7 @@ export const indicators: Indicator[] = [
     category: "Growth & activity",
     unit: "%",
     source: "RBI, private corporate business sector release",
-    sourceUrl: "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx",
+    sourceUrl: "https://www.rbi.org.in/press-releases?q=Performance+of+Private+Corporate+Business+Sector",
     loggedBy: "Chief Economist",
     description:
       "Year-on-year growth in the sales of listed private non-financial companies, published by the RBI about two months after each quarter.",
@@ -335,7 +340,7 @@ export const indicators: Indicator[] = [
     category: "Money & credit",
     unit: "%",
     source: "RBI Weekly Statistical Supplement",
-    sourceUrl: "https://www.rbi.org.in/Scripts/BS_viewWssExtract.aspx",
+    sourceUrl: "https://www.rbi.org.in/press-releases?q=Weekly+Statistical+Supplement",
     loggedBy: "Deputy Governor",
     description:
       "Year-on-year growth in non-food bank credit, from the RBI's Weekly Statistical Supplement.",
@@ -348,7 +353,7 @@ export const indicators: Indicator[] = [
     category: "Money & credit",
     unit: "%",
     source: "RBI Weekly Statistical Supplement",
-    sourceUrl: "https://www.rbi.org.in/Scripts/BS_viewWssExtract.aspx",
+    sourceUrl: "https://www.rbi.org.in/press-releases?q=Weekly+Statistical+Supplement",
     loggedBy: "Chief Economist",
     description:
       "Year-on-year growth in M3 (currency + demand deposits + time deposits + other deposits with RBI). Published fortnightly by RBI. The broadest measure of monetary aggregates.",
@@ -362,7 +367,7 @@ export const indicators: Indicator[] = [
     category: "Markets & external sector",
     unit: "%",
     source: "RBI Current Rates",
-    sourceUrl: "https://www.rbi.org.in/",
+    sourceUrl: "https://www.rbi.org.in/current-rates",
     loggedBy: "Markets",
     description:
       "Benchmark 10-year government bond yield. Reflects the market's view on rates, inflation and fiscal supply.",
@@ -400,7 +405,7 @@ export const indicators: Indicator[] = [
     category: "Markets & external sector",
     unit: "$B",
     source: "RBI Weekly Statistical Supplement",
-    sourceUrl: "https://www.rbi.org.in/Scripts/BS_viewWssExtract.aspx",
+    sourceUrl: "https://www.rbi.org.in/press-releases?q=Weekly+Statistical+Supplement",
     loggedBy: "Markets",
     description:
       "RBI's headline foreign currency reserves, published every Friday in the WSS.",
@@ -426,7 +431,7 @@ export const indicators: Indicator[] = [
     category: "Markets & external sector",
     unit: "%",
     source: "RBI Balance of Payments release",
-    sourceUrl: "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx",
+    sourceUrl: "https://www.rbi.org.in/press-releases?q=Balance+of+Payments+during",
     loggedBy: "Markets",
     description:
       "India's quarterly current account balance as a share of GDP. Negative means a deficit that has to be financed by capital inflows or reserves.",
@@ -555,7 +560,7 @@ export const indicators: Indicator[] = [
     category: "Projections",
     unit: "%",
     source: "RBI MPC resolution",
-    sourceUrl: "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx",
+    sourceUrl: "https://www.rbi.org.in/press-releases?q=Resolution+of+the+Monetary+Policy+Committee",
     loggedBy: "Chief Economist",
     description:
       "The RBI's own projection of average CPI inflation for the financial year, updated at each MPC meeting.",
@@ -568,7 +573,7 @@ export const indicators: Indicator[] = [
     category: "Projections",
     unit: "%",
     source: "RBI MPC resolution",
-    sourceUrl: "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx",
+    sourceUrl: "https://www.rbi.org.in/press-releases?q=Resolution+of+the+Monetary+Policy+Committee",
     loggedBy: "Chief Economist",
     description:
       "The RBI's own projection of real GDP growth for the financial year, updated at each MPC meeting.",
@@ -582,7 +587,7 @@ export const indicators: Indicator[] = [
     category: "Financial stability",
     unit: "%",
     source: "RBI Governor's Statement",
-    sourceUrl: "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx",
+    sourceUrl: "https://www.rbi.org.in/press-releases?q=Governor%E2%80%99s+Statement",
     loggedBy: "Deputy Governor",
     description:
       "Gross non-performing assets of scheduled commercial banks as a share of gross advances, the headline measure of asset quality. The RBI Governor's Statement quotes the latest quarter at most MPC meetings. Earlier entries come from the half-yearly Financial Stability Report.",

@@ -199,11 +199,11 @@ Members ──► /admin, /api/admin/indicators/<id> ─────► Postgres
 Browser ──► /api/indicators, /api/history/<id> ◄──── Postgres
 ```
 
-The board has 39 cards under nine headings, defined in [lib/indicators.ts](lib/indicators.ts). 35 are automatic and none needs an API key:
+The board has 39 indicators under nine headings, defined in [lib/indicators.ts](lib/indicators.ts). Eight (`headlineIds`) are large cards at the top; the rest are compact rows under their heading. 35 are automatic and none needs an API key:
 
 | Card | Source |
 | --- | --- |
-| Policy Repo Rate, CRR, SLR, 91-Day T-Bill, 10-Year G-Sec | RBI homepage "Current Rates"; the 10-year yield is for the listed bond closest to ten years |
+| Policy Repo Rate, CRR, SLR, 91-Day T-Bill, 10-Year G-Sec | RBI's Current Rates page; the 10-year yield is for the listed bond closest to ten years |
 | LAF Net Position, Call Rate (WACR) | RBI's daily Money Market Operations release |
 | FX Reserves, Bank Credit, Broad Money (M3) | RBI's Weekly Statistical Supplement extract, out on Fridays |
 | RBI CPI and GDP Projections | The MPC's resolution, after each meeting |
@@ -221,12 +221,14 @@ The board has 39 cards under nine headings, defined in [lib/indicators.ts](lib/i
 | US 10-Year Yield, Fed Funds Rate, Brent | FRED series `DGS10`, `DFF` and `DCOILBRENTEU` |
 | Real Policy Rate, WACR - Repo Spread, Term Spread | Computed from the other cards at the end of each run ([lib/computed-indicators.ts](lib/computed-indicators.ts)) |
 
+RBI relaunched `www.rbi.org.in` on 1 January 2027 (India time) and its old `/Scripts/...` addresses stopped working. The RBI fetchers read the data that each page of the new site carries for its own use ([lib/rbi-site.ts](lib/rbi-site.ts)).
+
 How a run copes with trouble:
 
 - **One failure stays one failure.** Each card is fetched on its own. If its source can't be reached, the number isn't there or it is outside a plausible range, that card keeps its last value.
 - **Retries.** A timeout, network error HTTP 408, 429 or 5xx answer, or a gateway's HTML 400 page is tried again after 1 second and then 4 seconds. The number of attempts is saved with the run. See [lib/source-client.ts](lib/source-client.ts), which also fetches each page once per run and sends a site at most three requests at a time.
 - **Time.** A run usually takes under a minute. A card gets at most two minutes, and the server allows a run three (`maxDuration`), which Vercel permits on every plan with Fluid compute, the default for new projects.
-- **Start of the month.** RBI's list of press releases starts empty each month, so the search goes on to its archive of this year and last year. A release that can't be parsed is passed over for the one before it.
+- **RBI releases.** The newest release of each kind is found with RBI's own search, so it doesn't matter when the month began. A release that can't be parsed is passed over for the one before it.
 - **Out of season.** The sowing and monsoon cards aren't touched outside their months, so the last figure or a later one logged by hand stays.
 
 [vercel.json](vercel.json) schedules `/api/refresh` twice a day: 01:30 UTC (07:00 IST, after FRED posts the previous day's yield) and 15:30 UTC (21:00 IST, after the ECB fixing). Each run appends a row only when a value changed; otherwise it stamps the latest row with the check time. These are two separate daily jobs, so they work on Vercel's Hobby plan, which allows each job to run once a day and may fire it any time within the scheduled hour.

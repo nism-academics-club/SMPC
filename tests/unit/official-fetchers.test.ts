@@ -1,9 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runFetcher } from "@/lib/fetchers";
 import type { FetcherTag } from "@/lib/indicators";
-import { coreIndex, parseGsec10y, parseReserveRatio, parseTbill91 } from "@/lib/official-fetchers";
+import { coreIndex, parseGsec10y, parseRepoRate, parseReserveRatio, parseTbill91 } from "@/lib/official-fetchers";
 import {
-  findReleases,
   parseCorporateSales,
   parseCredit,
   parseCurrentAccount,
@@ -15,11 +14,12 @@ import {
   parseProjection,
   parseWacr,
 } from "@/lib/rbi-releases";
+import { currentRates, listDocuments } from "@/lib/rbi-site";
 import { SourceClient, SourceReader } from "@/lib/source-client";
 import { formFields, tableRows, toNumber } from "@/lib/source-parsing";
 
 // Values and field names below are copied from the live sources in December
-// 2026. The HTML around RBI's numbers is a reconstruction.
+// 2026. The pages around RBI's numbers are reconstructions.
 
 const NOW = new Date("2026-12-31T15:30:00Z");
 
@@ -41,6 +41,13 @@ function mockFetch(routes: Record<string, unknown>) {
   });
   vi.stubGlobal("fetch", mock);
   return mock;
+}
+
+/** An RBI page: the site's menus and the page's own data, embedded as JSON. */
+function rbiPage(api: string, body: unknown) {
+  const base = "httpState|GET|https://services.rbi.org.in/content/api/v1";
+  const state = { [`${base}/layout?lang=en`]: { body: { sections: [] } }, [`${base}${api}?lang=en`]: { body } };
+  return `<html><script id="ng-state" type="application/json">${JSON.stringify(state).replace(/</g, "\\u003C")}</script></html>`;
 }
 
 const mospi = (data: unknown[]) => ({ data, meta_data: { page: 1 }, msg: "Data fetched successfully", statusCode: true });
@@ -182,44 +189,80 @@ describe("IMF", () => {
   });
 });
 
-describe("RBI homepage", () => {
-  const html = table(
-    row("Policy Repo Rate", ": 6.00%"),
-    row("CRR", ": 3.00%"),
-    row("SLR", ": 18.00%"),
-    row("6.53% GS 2031", ": 7.1442% #"),
-    row("6.94% GS 2036&nbsp;", ": 7.2699% #"),
-    row("7.06% GS 2041", ": 7.4327% #"),
-  ) + "<p># as on December 30, 2026</p>";
+describe("RBI Current Rates", () => {
+  const rate = (label: string, value: string, asOf = "December 30, 2026") => ({ label, value, asOf });
+  const rates = [
+    rate("Policy Repo Rate", "6.00%"),
+    rate("Bank Rate", "6.25%"),
+    rate("CRR", "3.00%"),
+    rate("SLR", "18.00%"),
+    rate("6.53% GS 2031", "7.1442%"),
+    rate("6.94% GS 2036", "7.2699%"),
+    rate("7.06% GS 2041", "7.4327%"),
+    rate("182 day T-bills", "6.6192%"),
+    rate("91 day T-bills", "6.1077%"),
+  ];
+
+  it("reads every row of the page with its date", async () => {
+    const card = (label: string, groups: unknown[]) => ({ widget: "current_rate_card", data: { rates: { asOn: { label }, groups } } });
+    mockFetch({
+      "/current-rates": rbiPage("/current-rates", {
+        sections: [
+          { widget: "section_nav", data: { items: [] } },
+          card("December 30, 2026", [{ rows: [{ label: "Policy Repo Rate", current: "6.00%" }] }]),
+          card("December 30, 2026", [{ rows: [] }, { rows: [{ label: "91 day T-bills", current: " 6.1077% ", asOf: "December 23, 2026" }] }]),
+        ],
+      }),
+    });
+    expect(await currentRates(new SourceReader())).toEqual([rate("Policy Repo Rate", "6.00%"), rate("91 day T-bills", "6.1077%", "December 23, 2026")]);
+    expect(await run("rbi-repo-rate")).toMatchObject({ value: "6.00", asOf: "RBI Current Rates · December 30, 2026" });
+  });
+
+  it("says so when the page no longer carries its data", async () => {
+    mockFetch({ "/current-rates": "<html>New layout</html>" });
+    await expect(run("rbi-crr")).rejects.toThrow("no data in it");
+    mockFetch({ "/current-rates": rbiPage("/something-else", {}) });
+    await expect(run("rbi-crr")).rejects.toThrow("no /v1/current-rates? data");
+  });
+
+  it("rejects a repo rate that is missing, implausible or not a multiple of 25 bp", () => {
+    expect(() => parseRepoRate(rates.slice(1))).toThrow("not found");
+    expect(() => parseRepoRate([rate("Policy Repo Rate", "5.75% - 6.00%")])).toThrow("not found");
+    expect(() => parseRepoRate([rate("Policy Repo Rate", "25.00%")])).toThrow("plausible range");
+    expect(() => parseRepoRate([rate("Policy Repo Rate", "1.00%")])).toThrow("plausible range");
+    expect(() => parseRepoRate([rate("Policy Repo Rate", "6.10%")])).toThrow("multiple of 0.25");
+  });
 
   it("reads the reserve ratios", () => {
-    expect(parseReserveRatio(html, "CRR").value).toBe("3.00");
-    expect(parseReserveRatio(html, "SLR").value).toBe("18.00");
-    expect(() => parseReserveRatio("CRR : 45.00%", "CRR")).toThrow("plausible range");
-    expect(() => parseReserveRatio("<p>Maintenance</p>", "SLR")).toThrow("not found");
+    expect(parseReserveRatio(rates, "CRR").value).toBe("3.00");
+    expect(parseReserveRatio(rates, "SLR").value).toBe("18.00");
+    expect(() => parseReserveRatio([rate("CRR", "45.00%")], "CRR")).toThrow("plausible range");
+    expect(() => parseReserveRatio([], "SLR")).toThrow("not found");
   });
 
   it("reads the 91-day T-bill cut-off, not a longer one", () => {
-    const bills = table(row("91 day T-bills", ": 6.0870%*"), row("182 day T-bills", ": 6.6192%*"));
-    expect(parseTbill91(bills).value).toBe("6.09");
-    expect(() => parseTbill91(bills.replace("91 day", "364 day"))).toThrow("not found");
+    expect(parseTbill91(rates).value).toBe("6.11");
+    expect(() => parseTbill91(rates.slice(0, -1))).toThrow("not found");
   });
 
   it("reads the yield of the bond closest to ten years", () => {
-    expect(parseGsec10y(html, NOW)).toMatchObject({ value: "7.27", asOf: "RBI homepage · December 30, 2026" });
-    expect(parseGsec10y(html, new Date("2027-02-01T00:00:00Z")).value).toBe("7.27");
-    expect(() => parseGsec10y(html, new Date("2029-02-01T00:00:00Z"))).toThrow("ten years");
+    expect(parseGsec10y(rates, NOW)).toMatchObject({ value: "7.27", asOf: "RBI Current Rates · December 30, 2026" });
+    expect(parseGsec10y(rates, new Date("2027-02-01T00:00:00Z")).value).toBe("7.27");
+    expect(() => parseGsec10y(rates, new Date("2029-02-01T00:00:00Z"))).toThrow("ten years");
   });
 });
 
 describe("RBI press releases", () => {
-  const link = (id: number, title: string) => `<a class='link2' href=BS_PressReleaseDisplay.aspx?prid=${id}>${title}</a>`;
-  const list = [
-    link(64153, "Result of the Overnight Variable Rate Repo auction"),
-    link(64146, "Money Market Operations as on December 07, 2026"),
-    link(64152, "Money Market Operations as on December 08, 2026"),
-    link(64124, "Reserve Bank of India – Bulletin Weekly Statistical Supplement – Extract"),
-  ].join("");
+  const item = (nid: number, title: string, date_iso = "2026-12-28T11:00:00") => ({ nid, title, slug: `press-releases/r-${nid}`, date_iso });
+  const list = (...items: unknown[]) => rbiPage("/listing/items", { items });
+  const release = (id: number, body: string | null) =>
+    rbiPage(`/press-releases/r-${id}`, { title: "A release", sections: [{ widget: "press_release_hero", data: {} }, { widget: "press_release_content", data: { body } }] });
+  const SEARCH = "/press-releases?q=";
+  const moneyMarketList = list(
+    item(64146, "Money Market Operations as on December 07, 2026"),
+    item(64152, "Money Market Operations as on December 08, 2026"),
+    item(64153, "Corrigendum to Money Market Operations as on December 01, 2026", "2026-12-29T11:00:00"),
+  );
 
   const moneyMarket = (date: string, call = ["14,957.57", "5.57", "4.30-5.75"], net = "-28,064.80") =>
     `<b>Money Market Operations as on ${date}</b>` +
@@ -242,11 +285,9 @@ describe("RBI press releases", () => {
     row("M3", "31453126", "33584513", "-339511", "-1.00", "1771751", "6.49", "2131388", "6.78", "2468333", "9.28", "4526173", "15.58"),
   );
 
-  it("finds releases of one kind, newest first", () => {
-    expect(findReleases(list, { title: /^Money Market Operations as on / })).toEqual([
-      "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64152",
-      "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64146",
-    ]);
+  it("lists releases newest first, and by number within a day", async () => {
+    mockFetch({ [SEARCH]: list(item(1, "B"), item(2, "C"), item(9, "A", "2026-12-24T11:00:00"), item(3, "D", "2026-12-29T00:00:00")) });
+    expect((await listDocuments(new SourceReader(), "/press-releases?q=x")).map((r) => r.title)).toEqual(["D", "C", "B", "A"]);
   });
 
   it("reads rows without end tags and inside nested tables", () => {
@@ -274,9 +315,9 @@ describe("RBI press releases", () => {
 
   it("goes back a day when no call money was traded", async () => {
     mockFetch({
-      "prid=64152": moneyMarket("December 08, 2026", ["0.00", "-", "-"]),
-      "prid=64146": moneyMarket("December 07, 2026"),
-      "BS_PressReleaseDisplay.aspx": list,
+      "r-64152": release(64152, moneyMarket("December 08, 2026", ["0.00", "-", "-"])),
+      "r-64146": release(64146, moneyMarket("December 07, 2026")),
+      [SEARCH]: moneyMarketList,
     });
     expect(await run("rbi-wacr")).toMatchObject({ value: "5.57", asOf: expect.stringContaining("December 07") });
   });
@@ -295,47 +336,48 @@ describe("RBI press releases", () => {
   });
 
   it("shares requests between cards that read the same page", async () => {
-    const mock = mockFetch({ "prid=64124": wss, "BS_PressReleaseDisplay.aspx": list });
+    const mock = mockFetch({
+      "r-64124": release(64124, wss),
+      [SEARCH]: list(item(64124, "Reserve Bank of India – Bulletin Weekly Statistical Supplement – Extract")),
+    });
     const client = new SourceClient();
     const values = await Promise.all((["rbi-fx-reserves", "rbi-credit", "rbi-m3"] as const).map((tag) => runFetcher(tag, new SourceReader(client))));
     expect(values.map((v) => v?.value)).toEqual(["700.87", "19.4", "15.6"]);
     expect(mock).toHaveBeenCalledTimes(2);
   });
 
-  const yearList = (year: number) => `hdnYear=${year}&hdnMonth=0`;
-  const page = (links: string) => `<form><input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="a+b/c=" />${links}</form>`;
-
-  it("uses last year's archive in the first days of January", async () => {
-    const mock = mockFetch({ "prid=64152": moneyMarket("December 08, 2026"), [yearList(2026)]: page(list), "BS_PressReleaseDisplay.aspx": page("") });
-    // 1 January in India, still 31 December in UTC.
-    expect(await run("rbi-laf", new Date("2026-12-31T20:00:00Z"))).toMatchObject({ asOf: expect.stringContaining("December 08, 2026") });
-    expect(String(mock.mock.calls[1]?.[1]?.body)).toContain("__VIEWSTATE=a%2Bb%2Fc%3D");
-    expect(mock).toHaveBeenCalledTimes(3);
-  });
-
-  it("uses this year's archive in other months, then last year's", async () => {
-    mockFetch({ "prid=64152": moneyMarket("December 08, 2026"), [yearList(2027)]: page(""), [yearList(2026)]: page(list), "BS_PressReleaseDisplay.aspx": page("") });
-    expect(await run("rbi-laf", new Date("2027-02-01T03:00:00Z"))).toMatchObject({ value: "0.28" });
-  });
-
-  it("passes over a release that can't be parsed", async () => {
-    mockFetch({ "prid=64152": "<p>Corrigendum</p>", "prid=64146": moneyMarket("December 07, 2026"), "BS_PressReleaseDisplay.aspx": list });
-    expect(await run("rbi-laf")).toMatchObject({ asOf: expect.stringContaining("December 07") });
+  it("passes over a release that can't be parsed or is only a PDF", async () => {
+    for (const odd of ["<p>Corrigendum</p>", null]) {
+      mockFetch({ "r-64152": release(64152, odd), "r-64146": release(64146, moneyMarket("December 07, 2026")), [SEARCH]: moneyMarketList });
+      expect(await run("rbi-laf")).toMatchObject({ asOf: expect.stringContaining("December 07") });
+    }
   });
 
   it("fails rather than go back when RBI doesn't serve the newest release", async () => {
-    mockFetch({ "prid=64152": new Response("", { status: 502 }), "prid=64146": moneyMarket("December 07, 2026"), "BS_PressReleaseDisplay.aspx": list });
+    mockFetch({
+      "r-64152": new Response("", { status: 502 }),
+      "r-64146": release(64146, moneyMarket("December 07, 2026")),
+      [SEARCH]: moneyMarketList,
+    });
     await expect(run("rbi-laf")).rejects.toThrow("RBI answered HTTP 502");
   });
 
   it("reports the parse error when no recent release is readable", async () => {
-    mockFetch({ "prid=": "<p>New layout</p>", "hdnYear=": page(""), "BS_PressReleaseDisplay.aspx": list });
+    mockFetch({ "r-64152": release(64152, "<p>New layout</p>"), "r-64146": release(64146, "<p>New layout</p>"), [SEARCH]: moneyMarketList });
     await expect(run("rbi-laf")).rejects.toThrow("Net liquidity (₹ crore) was not found");
   });
 
   it("says so when RBI has no release of the kind at all", async () => {
-    mockFetch({ "BS_PressReleaseDisplay.aspx": "<html></html>" });
-    await expect(run("rbi-laf")).rejects.toThrow("archive lists no Money Market Operations release");
+    mockFetch({ [SEARCH]: list(item(1, "Money Market Operations: a history")) });
+    await expect(run("rbi-laf")).rejects.toThrow("finds no Money Market Operations release");
+  });
+
+  it("finds the Governor's statement with RBI's curly apostrophe", async () => {
+    mockFetch({
+      "r-2": release(2, "<p>GNPA ratio at 1.52 per cent in September 2026</p>"),
+      "q=Governor%E2%80%99s": list(item(2, "Governor’s Statement, December 4, 2026")),
+    });
+    expect(await run("rbi-gnpa")).toMatchObject({ value: "1.52" });
   });
 
   it("reads the MPC's projections in each of its wordings", () => {
@@ -380,6 +422,17 @@ describe("RBI press releases", () => {
       );
     expect(parseHouseholdExpectations(survey)).toMatchObject({ value: "10.2", asOf: "Nov 2026 survey round, RBI" });
     expect(() => parseHouseholdExpectations("<p>Table 3</p>")).toThrow("not found");
+  });
+
+  it("opens the newest survey on RBI's list", async () => {
+    const survey = table(row("Table 3: Household Inflation Expectations"), row("Nov-26", ...Array<string>(12).fill("10.2")));
+    mockFetch({
+      "surveys/s-2": rbiPage("/publications/surveys/s-2", { title: "Survey", sections: [{ widget: "publication_details", data: { description: survey } }] }),
+      "/publications/inflation-expectations-survey-households-bi-monthly": rbiPage("/listing/items", {
+        items: [1, 2].map((nid) => ({ nid, title: "Survey", slug: `publications/surveys/s-${nid}`, date_iso: `2026-1${nid}-04T17:00:00` })),
+      }),
+    });
+    expect((await run("rbi-household-expectations"))?.value).toBe("10.2");
   });
 });
 

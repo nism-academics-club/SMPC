@@ -21,6 +21,7 @@ import {
   readRelease,
   WSS,
 } from "./rbi-releases";
+import { type CurrentRate, currentRates } from "./rbi-site";
 import type { SourceReader } from "./source-client";
 import { fixed, indiaMonth, inRange, MONTHS, pageText, toNumber } from "./source-parsing";
 
@@ -44,21 +45,21 @@ export const officialFetchers: Record<OfficialTag, (http: SourceReader, now: Dat
   "mospi-iip": fetchIip,
   "mospi-gdp": fetchGdp,
   "imf-gdp-forecast": fetchImfForecast,
-  "rbi-repo-rate": async (http, now) => parseRepoRate(await rbiHomepage(http), now),
-  "rbi-crr": async (http) => parseReserveRatio(await rbiHomepage(http), "CRR"),
-  "rbi-slr": async (http) => parseReserveRatio(await rbiHomepage(http), "SLR"),
-  "rbi-tbill-91d": async (http) => parseTbill91(await rbiHomepage(http)),
-  "rbi-gsec-10y": async (http, now) => parseGsec10y(await rbiHomepage(http), now),
-  "rbi-laf": (http, now) => readRelease(http, MONEY_MARKET, parseLaf, now),
-  "rbi-wacr": (http, now) => readRelease(http, MONEY_MARKET, parseWacr, now),
-  "rbi-fx-reserves": (http, now) => readRelease(http, WSS, parseFxReserves, now),
-  "rbi-credit": (http, now) => readRelease(http, WSS, parseCredit, now),
-  "rbi-m3": (http, now) => readRelease(http, WSS, parseM3, now),
-  "rbi-cpi-projection": (http, now) => readRelease(http, MPC_RESOLUTION, (html) => parseProjection(html, "cpi"), now),
-  "rbi-gdp-projection": (http, now) => readRelease(http, MPC_RESOLUTION, (html) => parseProjection(html, "gdp"), now),
-  "rbi-gnpa": (http, now) => readRelease(http, GOVERNORS_STATEMENT, parseGnpa, now),
-  "rbi-corporate-sales": (http, now) => readRelease(http, CORPORATE_SECTOR, parseCorporateSales, now),
-  "rbi-current-account": (http, now) => readRelease(http, BALANCE_OF_PAYMENTS, parseCurrentAccount, now),
+  "rbi-repo-rate": async (http) => parseRepoRate(await currentRates(http)),
+  "rbi-crr": async (http) => parseReserveRatio(await currentRates(http), "CRR"),
+  "rbi-slr": async (http) => parseReserveRatio(await currentRates(http), "SLR"),
+  "rbi-tbill-91d": async (http) => parseTbill91(await currentRates(http)),
+  "rbi-gsec-10y": async (http, now) => parseGsec10y(await currentRates(http), now),
+  "rbi-laf": (http) => readRelease(http, MONEY_MARKET, parseLaf),
+  "rbi-wacr": (http) => readRelease(http, MONEY_MARKET, parseWacr),
+  "rbi-fx-reserves": (http) => readRelease(http, WSS, parseFxReserves),
+  "rbi-credit": (http) => readRelease(http, WSS, parseCredit),
+  "rbi-m3": (http) => readRelease(http, WSS, parseM3),
+  "rbi-cpi-projection": (http) => readRelease(http, MPC_RESOLUTION, (html) => parseProjection(html, "cpi")),
+  "rbi-gdp-projection": (http) => readRelease(http, MPC_RESOLUTION, (html) => parseProjection(html, "gdp")),
+  "rbi-gnpa": (http) => readRelease(http, GOVERNORS_STATEMENT, parseGnpa),
+  "rbi-corporate-sales": (http) => readRelease(http, CORPORATE_SECTOR, parseCorporateSales),
+  "rbi-current-account": (http) => readRelease(http, BALANCE_OF_PAYMENTS, parseCurrentAccount),
   "rbi-household-expectations": fetchHouseholdExpectations,
   "nsdl-fpi": fetchFpiFlows,
   "pib-trade-deficit": fetchTradeDeficit,
@@ -276,91 +277,58 @@ async function fetchImfForecast(http: SourceReader, now: Date): Promise<FetchRes
   };
 }
 
-// --- RBI homepage "Current Rates" -------------------------------------------
+// --- RBI's Current Rates page -----------------------------------------------
 
-const rbiHomepage = (http: SourceReader) => http.text("RBI", "https://www.rbi.org.in/");
-
-// Plausible bounds for India's policy repo rate. Anything outside this range is
-// almost certainly a mis-parse (a date, a different rate, a stray number), so
-// we treat it as a failed fetch and fall back to the committed history.
-const REPO_RATE_MIN = 2;
-const REPO_RATE_MAX = 12;
-
-/**
- * Pull the Policy Repo Rate out of the RBI homepage HTML. Exported so it can be
- * unit-tested against saved snapshots of the page.
- *
- * The homepage "Current Rates" widget reads e.g. "Policy Repo Rate : 6.00%".
- * The match must be the first percentage after the label, with no other digits
- * or rate labels (SDF, MSF, Bank Rate, CRR, ...) in between, so a layout change
- * can't silently pick up a neighbouring rate.
- */
-export function parseRbiRepoRate(html: string): { value: string; asAt?: string } | null {
-  const text = pageText(html);
-
-  const m = text.match(/Policy\s+Repo\s+Rate\s*[:\-–]?\s*(\d{1,2}(?:\.\d{1,2})?)\s*%/i);
-  const raw = m?.[1];
-  if (!raw) return null;
-  const n = Number.parseFloat(raw);
-  if (!Number.isFinite(n) || n < REPO_RATE_MIN || n > REPO_RATE_MAX) return null;
-
-  // Repo rate moves in 25 bp steps; anything else is a mis-parse.
-  if (Math.round(n * 100) % 25 !== 0) return null;
-
-  const asAt = text.match(/as\s+(?:at|on)\s+([A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4})/i)?.[1]?.trim();
-  return { value: n.toFixed(2), asAt };
+/** The one percentage beside a rate's name, or null if RBI doesn't list it. */
+function currentRate(rates: CurrentRate[], label: RegExp): { percent: number | null; asOf: string } {
+  const row = rates.find((r) => label.test(r.label));
+  return { percent: toNumber(/^(\d{1,2}(?:\.\d{1,4})?)\s*%$/.exec(row?.value ?? "")?.[1]), asOf: row?.asOf || "latest" };
 }
 
-function parseRepoRate(html: string, now: Date): FetchResult {
-  const parsed = parseRbiRepoRate(html);
-  if (!parsed) throw new Error("No plausible Policy Repo Rate found on the RBI homepage. Its layout may have changed.");
+export function parseRepoRate(rates: CurrentRate[]): FetchResult {
+  const { percent, asOf } = currentRate(rates, /^Policy Repo Rate$/i);
+  const rate = inRange("Policy Repo Rate", percent, 2, 12);
+  // It moves in steps of 25 basis points; anything else is a mistake.
+  if (Math.round(rate * 100) % 25 !== 0) throw new Error(`Policy Repo Rate of ${rate} is not a multiple of 0.25`);
   return {
-    value: parsed.value,
-    asOf: `RBI homepage · ${parsed.asAt ?? now.toISOString().slice(0, 10)}`,
-    note:
-      "Official Policy Repo Rate from the RBI homepage 'Current Rates' section. The MPC reviews this rate bi-monthly under Section 45ZB of the RBI Act, 1934.",
+    value: fixed(rate, 2),
+    asOf: `RBI Current Rates · ${asOf}`,
+    note: "Official Policy Repo Rate from RBI's Current Rates page. The MPC reviews this rate bi-monthly under Section 45ZB of the RBI Act, 1934.",
   };
 }
 
-export function parseReserveRatio(html: string, ratio: "CRR" | "SLR"): FetchResult {
-  const m = new RegExp(`\\b${ratio}\\s*:\\s*(\\d{1,2}(?:\\.\\d{1,2})?)\\s*%`).exec(pageText(html));
+export function parseReserveRatio(rates: CurrentRate[], ratio: "CRR" | "SLR"): FetchResult {
   const [name, min, max] =
     ratio === "CRR" ? (["Cash Reserve Ratio", 0, 15] as const) : (["Statutory Liquidity Ratio", 10, 40] as const);
-  const value = fixed(inRange(ratio, toNumber(m?.[1]), min, max), 2);
+  const { percent, asOf } = currentRate(rates, new RegExp(`^${ratio}$`));
+  const value = fixed(inRange(ratio, percent, min, max), 2);
   return {
     value,
-    asOf: "RBI homepage, Current Rates",
-    note: `${name} at ${value}% of net demand and time liabilities, from the RBI homepage 'Current Rates' section.`,
+    asOf: `RBI Current Rates · ${asOf}`,
+    note: `${name} at ${value}% of net demand and time liabilities, from RBI's Current Rates page.`,
   };
 }
 
-/** Cut-off yield at the last weekly auction, e.g. "91 day T-bills : 6.0870%*". */
-export function parseTbill91(html: string): FetchResult {
-  const text = pageText(html);
-  const m = /\b91[ -]day T-bills?\s*:\s*(\d{1,2}\.\d{1,4})\s*%/i.exec(text);
-  const value = fixed(inRange("91-day T-bill yield", toNumber(m?.[1]), 1, 15), 2);
+/** Cut-off yield at the last weekly auction. */
+export function parseTbill91(rates: CurrentRate[]): FetchResult {
+  const { percent, asOf } = currentRate(rates, /^91[ -]day T-bills?$/i);
+  const value = fixed(inRange("91-day T-bill yield", percent, 1, 15), 2);
   return {
     value,
-    asOf: "RBI homepage, last auction cut-off",
-    note: `Cut-off yield of ${value}% on 91-day Treasury bills at the last weekly auction, from the RBI homepage 'Current Rates' section.`,
+    asOf: `RBI Current Rates · ${asOf}`,
+    note: `Cut-off yield of ${value}% on 91-day Treasury bills at the last weekly auction, from RBI's Current Rates page.`,
   };
 }
 
-export function parseGsec10y(html: string, now: Date): FetchResult {
-  const text = pageText(html);
-  // Rows read "6.94% GS 2036 : 7.2699% #". The benchmark is the listed bond
-  // maturing closest to ten years from now.
-  const target = now.getUTCFullYear() + 10;
-  const bonds = [...text.matchAll(/(\d{1,2}\.\d{1,2})\s*%\s*GS\s*(20\d{2})\s*:\s*(\d{1,2}\.\d{1,4})\s*%/g)]
-    .map((m) => ({ name: `${m[1]}% GS ${m[2]}`, gap: Math.abs(Number(m[2]) - target), yield: Number(m[3]), end: m.index + m[0].length }))
-    .sort((a, b) => a.gap - b.gap);
-  const bond = bonds[0];
-  if (!bond || bond.gap > 1) throw new Error("RBI homepage lists no government bond maturing in about ten years");
-  const value = fixed(inRange("10-year G-Sec yield", bond.yield, 3, 15), 2);
-  const date = /as\s+on\s+([A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4})/i.exec(text.slice(bond.end))?.[1];
+/** Bonds are listed like "6.94% GS 2036". The benchmark is the one maturing closest to ten years from now. */
+export function parseGsec10y(rates: CurrentRate[], now: Date): FetchResult {
+  const gap = (r: CurrentRate) => Math.abs(Number(/% GS (20\d{2})$/.exec(r.label)?.[1] ?? Infinity) - now.getUTCFullYear() - 10);
+  const bond = [...rates].sort((a, b) => gap(a) - gap(b) || 0)[0];
+  if (!bond || gap(bond) > 1) throw new Error("RBI lists no government bond maturing in about ten years");
+  const { percent, asOf } = currentRate([bond], /./);
   return {
-    value,
-    asOf: `RBI homepage · ${date ?? "latest"}`,
-    note: `Yield on the ${bond.name}, the government bond closest to ten years listed on the RBI homepage.`,
+    value: fixed(inRange("10-year G-Sec yield", percent, 3, 15), 2),
+    asOf: `RBI Current Rates · ${asOf}`,
+    note: `Yield on the ${bond.label}, the government bond closest to ten years on RBI's Current Rates page.`,
   };
 }

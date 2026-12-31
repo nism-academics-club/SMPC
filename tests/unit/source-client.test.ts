@@ -54,6 +54,11 @@ describe("SourceReader", () => {
     expect(mock).toHaveBeenCalledTimes(1);
   });
 
+  it("doesn't take a firewall's refusal for the page", async () => {
+    answers(new Response("<html><head><title>Request Rejected</title></head></html>"));
+    await expect(new SourceReader(noWaiting()).text("RBI", URL_A)).rejects.toThrow("RBI refused the request");
+  });
+
   it("asks for a page once per run, but keeps form posts apart", async () => {
     const client = noWaiting();
     const mock = answers(new Response("page"), new Response("2025"), new Response("2026"));
