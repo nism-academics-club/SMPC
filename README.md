@@ -147,7 +147,7 @@ Set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (Supabase **Project Settings > API 
 
 ## Editing the content in code
 
-- **Role titles and descriptions**: [lib/roles.ts](lib/roles.ts). Changes apply to role changes saved afterwards.
+- **Role titles and descriptions**: [lib/roles.ts](lib/roles.ts). Changes apply to role changes saved afterwards. `NEW_BATCH_ROLE_KEYS` lists the six roles a new batch gets; existing batches keep the six they already have.
 - **Faculty advisor**: [lib/advisor.ts](lib/advisor.ts).
 - **Indicator cards**: [lib/indicators.ts](lib/indicators.ts) holds each card's metadata (label, category, source, cadence).
 - [lib/members.ts](lib/members.ts), [lib/meetings.ts](lib/meetings.ts) and [data/history.json](data/history.json) are only the initial seed and the fallback without a database. Edit live content at `/admin`.

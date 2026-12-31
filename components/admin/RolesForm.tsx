@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { changeRolesAction } from "@/app/admin/actions";
 import type { Batch } from "@/lib/committee";
-import { ROLE_KEYS, type RoleKey } from "@/lib/roles";
+import { batchRoleKeys, type RoleKey } from "@/lib/roles";
 import { compareSessions, sessionLabel, type PolicySession } from "@/lib/sessions";
 import { RoleSelect, swapRole } from "./RoleSelect";
 import { SessionFields } from "./SessionFields";
@@ -11,7 +11,8 @@ import { primaryButton } from "./styles";
 import { SaveStatus, TextField, useSave } from "./ui";
 
 export function RolesForm({ batch, defaultSession }: { batch: Batch; defaultSession: PolicySession }) {
-  const [roles, setRoles] = useState(batch.members.map((m, i) => (m.roleKey || ROLE_KEYS[i]!) as RoleKey));
+  const options = batchRoleKeys(batch.members.map((m) => m.roleKey));
+  const [roles, setRoles] = useState(batch.members.map((m, i) => (m.roleKey || options[i]!) as RoleKey));
   const [session, setSession] = useState(defaultSession);
   const [note, setNote] = useState("");
   const { pending, status, run } = useSave();
@@ -39,7 +40,7 @@ export function RolesForm({ batch, defaultSession }: { batch: Batch; defaultSess
       </p>
       <div className="grid gap-4 md:grid-cols-2">
         {batch.members.map((m, i) => (
-          <RoleSelect key={m.id} label={m.name} value={roles[i]!} onChange={(r) => setRoles((prev) => swapRole(prev, i, r))} />
+          <RoleSelect key={m.id} label={m.name} value={roles[i]!} options={options} onChange={(r) => setRoles((prev) => swapRole(prev, i, r))} />
         ))}
       </div>
       <div className="grid gap-4 md:grid-cols-2">

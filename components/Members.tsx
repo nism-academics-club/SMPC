@@ -53,7 +53,7 @@ export function Members({ members }: { members: Member[] }) {
                     {m.name}
                   </button>
                 </h3>
-                <p className="mt-0.5 text-[11px] text-accent font-medium leading-snug line-clamp-2">{m.role}</p>
+                <p className="mt-0.5 text-[11px] text-accent font-medium leading-snug line-clamp-4">{m.role}</p>
                 <p aria-hidden className="mt-2 text-[11px] font-medium text-accent inline-flex items-center gap-0.5">
                   View profile
                   <svg className="h-2.5 w-2.5" viewBox="0 0 20 20" fill="currentColor"><path d="M7 5l5 5-5 5V5z" /></svg>
