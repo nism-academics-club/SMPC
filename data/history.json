@@ -37,28 +37,28 @@
   ],
   "repo-rate": [
     {
-      "value": "6.00",
+      "value": "5.50",
       "asOf": "Aug 2025 RBI MPC",
-      "note": "MPC cut repo rate by 25 bps. Stance: neutral. Inflation moderating; transmission lag in deposit rates.",
-      "change": "-0.25 vs prev",
-      "trend": "down",
+      "note": "Held at 5.50%. Stance: neutral. Inflation moderating; transmission lag in deposit rates.",
+      "change": "Unchanged",
+      "trend": "flat",
       "fetchedAt": "2025-08-08T11:00:00.000Z",
       "fetchedBy": "manual"
     },
     {
-      "value": "5.75",
+      "value": "5.50",
       "asOf": "Oct 2025 RBI MPC",
-      "note": "Another 25 bps cut as core inflation undershoots. Growth holding up; output gap narrowing.",
-      "change": "-0.25 vs prev",
-      "trend": "down",
+      "note": "Held at 5.50%. Stance: neutral. Growth holding up; output gap narrowing.",
+      "change": "Unchanged",
+      "trend": "flat",
       "fetchedAt": "2025-10-09T11:00:00.000Z",
       "fetchedBy": "manual"
     },
     {
       "value": "5.25",
       "asOf": "Dec 2025 RBI MPC",
-      "note": "50 bps cut on softening growth and benign inflation print. Stance shifted to accommodative.",
-      "change": "-0.50 vs prev",
+      "note": "25 bps cut on softening growth and benign inflation print. Stance: neutral.",
+      "change": "-0.25 vs prev",
       "trend": "down",
       "fetchedAt": "2025-12-05T11:00:00.000Z",
       "fetchedBy": "manual"

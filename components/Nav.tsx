@@ -11,6 +11,7 @@ const links = [
   { href: "#advisor", label: "Advisor" },
   { href: "#flashcards", label: "Live Indicators" },
   { href: "#meetings", label: "Meeting Records" },
+  { href: "/resolutions", label: "Resolutions" },
   { href: "#framework", label: "Framework" },
 ];
 
@@ -58,11 +59,11 @@ export function Nav({ solid = false }: { solid?: boolean }) {
           <span className="hidden font-display text-lg leading-none tracking-tight sm:block">SMPC</span>
         </Link>
 
-        <nav aria-label="Main" className="hidden items-center gap-6 text-sm lg:flex">
+        <nav aria-label="Main" className="hidden items-center gap-4 whitespace-nowrap text-sm lg:flex xl:gap-6">
           {links.map((l) => (
             <Link
               key={l.href}
-              href={`${prefix}${l.href}`}
+              href={l.href.startsWith("#") ? `${prefix}${l.href}` : l.href}
               className={`transition ${filled ? "text-fg-muted/80 hover:text-accent" : "text-white/85 hover:text-white"}`}
             >
               {l.label}
@@ -96,7 +97,7 @@ export function Nav({ solid = false }: { solid?: boolean }) {
             {links.map((l) => (
               <li key={l.href}>
                 <Link
-                  href={`${prefix}${l.href}`}
+                  href={l.href.startsWith("#") ? `${prefix}${l.href}` : l.href}
                   onClick={() => setOpen(false)}
                   className="block rounded-md px-3 py-2.5 text-base text-fg-muted/85 hover:bg-fg/5 hover:text-accent"
                 >

@@ -11,6 +11,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: new URL("/", base).href, changeFrequency: "daily", priority: 1 },
     { url: new URL("/committee", base).href, changeFrequency: "monthly", priority: 0.6 },
+    { url: new URL("/resolutions", base).href, changeFrequency: "monthly", priority: 0.8 },
     ...meetings
       .filter((m) => m.status === "completed")
       .map((m) => ({ url: new URL(meetingPath(m), base).href, changeFrequency: "monthly" as const, priority: 0.8 })),
