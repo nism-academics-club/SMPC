@@ -108,7 +108,7 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit and database tests in
 4. **Faculty Advisor**.
 5. **Live Policy Board (Flashcards)**: macroeconomic indicators with category filters. Click a card for its full change log.
 6. **Meetings**: past and upcoming meetings. Each completed meeting has its own page at `/meetings/<number>` with the rationale, RBI comparison, data, votes, analysis and minutes, plus its own share image.
-7. **Framework**: the 8-step meeting agenda (Opening → Resolution).
+7. **Framework**: the 9-step meeting agenda (Opening → Resolution), in `components/Framework.tsx`. Every presenting role has its own step, so update it when the roles change.
 
 ## Styling
 

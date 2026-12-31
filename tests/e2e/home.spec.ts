@@ -23,6 +23,16 @@ test.describe("home page", () => {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 
+  test("gives the employment member a step in the nine-step framework", async ({ page }) => {
+    await page.goto("/#framework");
+    const framework = page.locator("#framework");
+    await expect(framework.getByRole("heading", { level: 2 })).toHaveText("Nine steps, one resolution");
+    const steps = framework.getByRole("listitem");
+    await expect(steps).toHaveCount(9);
+    await expect(steps.nth(5)).toContainText("External: Employment");
+    await expect(steps.nth(6)).toContainText("Open Deliberation");
+  });
+
   test("serves optimized images", async ({ page }) => {
     await page.goto("/");
     const hero = page.locator("#top img").first();
