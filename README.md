@@ -124,6 +124,7 @@ Go to `/admin` on the site. It isn't linked from any page, listed in the sitemap
 | --- | --- |
 | Committee | Change roles for a session (February, April, June, August, October, December), edit members and photos, add a new batch of six, rename a batch |
 | Indicators | Log a new value for any card, correct or delete a past entry. An override of an automatic card lasts until the next check finds a different value |
+| Refresh status | See when each indicator was last fetched or entered, whether the last automatic fetch worked and why not, and which values look out of date. **Run refresh now** checks the automatic sources at once |
 | Meetings | Add or edit a meeting, upload its minutes and other PDFs, record votes, data and the RBI comparison. Upcoming meetings can be deleted, completed ones can't |
 | Account | Change your password, which signs out your other browsers |
 
@@ -157,7 +158,7 @@ Set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (Supabase **Project Settings > API 
 ### How it works
 
 ```
-Vercel Cron (daily) ──► /api/refresh ──► fetchers ──► Postgres (indicator_entries)
+Vercel Cron (daily) ──► /api/refresh ──► fetchers ──► Postgres (indicator_entries, refresh_runs)
 Members ──► /admin, /api/admin/indicators/<id> ─────► Postgres
 Browser ──► /api/indicators, /api/history/<id> ◄──── Postgres
 ```
@@ -174,7 +175,16 @@ Three cards are fetched automatically on the server ([lib/fetchers.ts](lib/fetch
 
 The other 20 cards are logged by committee members. The browser re-reads `/api/indicators` every 5 minutes and when the tab regains focus, and highlights any card whose value moved.
 
-To add a feed, add a `FetcherTag` and set `fetcher` on the card in `lib/indicators.ts`, then handle the tag in `runFetcher` in `lib/fetchers.ts`.
+To add a feed, add a `FetcherTag` and set `fetcher` on the card in `lib/indicators.ts`, then handle the tag in `runFetcher` in `lib/fetchers.ts`. A fetcher should throw an error with a readable message when it can't get a value, because `/admin/refresh` shows that message.
+
+### Checking that refreshes work
+
+Every run, from the schedule, a script or the admin button, adds a row to the `refresh_runs` table with its start and end time and each source's result or error ([lib/refresh.ts](lib/refresh.ts)). `/admin/refresh` shows the last 10 runs and warns when:
+
+- an automatic card has had no successful fetch for over 36 hours, even if someone has overridden its value by hand
+- a manual card has had no new entry for longer than its publishing cadence allows, for example 10 days for weekly data or 45 for monthly
+
+The limits are in [lib/refresh-status.ts](lib/refresh-status.ts). A run marked "Did not finish" was cut off by the server.
 
 ### Logging a manual value from a script
 
@@ -205,6 +215,8 @@ curl -X DELETE "https://<your-site>/api/admin/indicators/cpi?entryId=133" \
 Indicator ids are the `id` values in [lib/indicators.ts](lib/indicators.ts). Entry ids are in `/api/history/<id>`.
 
 ### Refreshing by hand
+
+Use **Run refresh now** at `/admin/refresh`, or from a script:
 
 ```bash
 curl -X POST -H "Authorization: Bearer $ADMIN_SECRET" https://<your-site>/api/refresh

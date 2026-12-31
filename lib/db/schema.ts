@@ -4,6 +4,8 @@ import { DECISIONS, MEETING_STATUSES, type MeetingAttachment, type DataPoint, ty
 
 export const TRENDS = ["up", "down", "flat"] as const;
 export const SOURCES = ["auto", "manual"] as const;
+/** What started a refresh: the schedule, a call with a secret, or the /admin button. */
+export const REFRESH_TRIGGERS = ["cron", "api", "admin"] as const;
 
 /**
  * One row per logged value of an indicator. The latest row (highest id) is
@@ -179,4 +181,35 @@ export const adminLoginAttempts = pgTable(
   (t) => [index("admin_login_attempts_created_at_idx").on(t.createdAt)],
 ).enableRLS();
 
+/** One source's outcome in a refresh run. */
+export type RefreshResult = {
+  id: string;
+  status: "changed" | "unchanged" | "fetch-failed" | "write-error";
+  value?: string;
+  prev?: string;
+  error?: string;
+};
+
+/**
+ * One row per run of the automatic fetchers. The row is added when the run
+ * starts, so a run that was cut off stays visible with no `finished_at`.
+ */
+export const refreshRuns = pgTable(
+  "refresh_runs",
+  {
+    id: id(),
+    trigger: text("trigger", { enum: REFRESH_TRIGGERS }).notNull(),
+    /** Login ID of the admin who pressed the button, for "admin" runs. */
+    startedBy: text("started_by"),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    results: jsonb("results").$type<RefreshResult[]>().notNull().default([]),
+  },
+  (t) => [
+    index("refresh_runs_started_at_idx").on(t.startedAt),
+    check("refresh_runs_trigger_check", sql`${t.trigger} in ('cron', 'api', 'admin')`),
+  ],
+).enableRLS();
+
+export type RefreshRunRow = typeof refreshRuns.$inferSelect;
 export type MeetingRow = typeof meetingsTable.$inferSelect;

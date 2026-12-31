@@ -31,7 +31,10 @@ export default async function IndicatorsPage() {
       </section>
       <section className={cardClass}>
         <h2 className="font-display text-xl text-fg">Updated automatically</h2>
-        <p className="mt-1 text-sm text-fg-muted/85">Refreshed twice a day. You can still override a value if a source is wrong.</p>
+        <p className="mt-1 text-sm text-fg-muted/85">
+          Refreshed twice a day. You can still override a value if a source is wrong.{" "}
+          <Link href="/admin/refresh" className="text-accent underline">See the refresh status</Link>
+        </p>
         <IndicatorList items={all.filter((i) => i.fetcher)} />
       </section>
     </>

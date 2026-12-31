@@ -27,7 +27,7 @@ async function expectAccessible(page: Page) {
 test("keeps the admin area hidden and locked", async ({ page, request }) => {
   await page.goto("/");
   await expect(page.locator('a[href*="admin"]')).toHaveCount(0);
-  for (const path of ["/admin", "/admin/committee", "/admin/committee/new", "/admin/indicators/cpi", "/admin/meetings/1", "/admin/account"]) {
+  for (const path of ["/admin", "/admin/committee", "/admin/committee/new", "/admin/indicators/cpi", "/admin/refresh", "/admin/meetings/1", "/admin/account"]) {
     await page.goto(path);
     await expect(page, path).toHaveURL(/\/admin\/login$/);
   }
@@ -160,6 +160,19 @@ test("logs, corrects and deletes an indicator value", async ({ page }) => {
   await top.getByRole("button", { name: "Delete" }).click();
   await top.getByRole("button", { name: "Yes" }).click();
   await expect(top).not.toContainText("9.86");
+});
+
+test("runs a refresh and lists it", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("link", { name: "Refresh status" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Refresh status");
+  await page.getByRole("button", { name: "Run refresh now" }).click();
+  // The sources are real, so accept success or failure. Slow ones take 15 seconds.
+  await expect(page.getByText(/^Finished/)).toBeVisible({ timeout: 25_000 });
+  const runs = page.locator("section", { has: page.getByRole("heading", { name: "Recent runs" }) });
+  await expect(runs.getByRole("listitem").first()).toContainText(`Admin button (${E2E_ADMIN.id})`);
+  await expect(runs.getByRole("listitem").first()).toContainText(/\d of \d+ sources worked/);
+  await expectAccessible(page);
 });
 
 test("adds a meeting with a PDF record", async ({ page }) => {

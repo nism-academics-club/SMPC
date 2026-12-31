@@ -80,4 +80,9 @@ describe("POST /api/refresh", () => {
     const res = await refreshPost(new Request("http://localhost/api/refresh", { method: "POST" }));
     expect(res.status).toBe(401);
   });
+  it("answers 503 when no database is configured", async () => {
+    vi.stubEnv("CRON_SECRET", "cron");
+    const res = await refreshPost(new Request("http://localhost/api/refresh", { method: "POST", headers: { authorization: "Bearer cron" } }));
+    expect(res.status).toBe(503);
+  });
 });
