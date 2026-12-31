@@ -55,6 +55,19 @@ jobs:
         env:
           TEST_DATABASE_URL: ${{ env.DATABASE_URL }}
 
+      - name: Backup and restore round trip
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+          export PATH="/usr/lib/postgresql/17/bin:$PATH"
+          npm run db:seed
+          scripts/backup.sh /tmp/backup
+          scripts/restore.sh /tmp/backup/*.gpg --replace
+        env:
+          BACKUP_DATABASE_URL: ${{ env.DATABASE_URL }}
+          RESTORE_DATABASE_URL: ${{ env.DATABASE_URL }}
+          BACKUP_PASSPHRASE: throwaway-passphrase-for-ci
+
   e2e:
     name: Build and end-to-end tests
     runs-on: ubuntu-latest

@@ -3,7 +3,10 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { findSession, type Admin } from "./admin-auth";
 
-const COOKIE = "smpc_admin";
+const secure = process.env.NODE_ENV === "production";
+// Browsers accept a __Host- cookie only over HTTPS and only from this exact
+// host, so another site on the same domain can't plant one.
+const COOKIE = secure ? "__Host-smpc_admin" : "smpc_admin";
 
 export async function readSessionToken(): Promise<string | undefined> {
   return (await cookies()).get(COOKIE)?.value;
@@ -12,7 +15,7 @@ export async function readSessionToken(): Promise<string | undefined> {
 export async function writeSessionCookie(token: string, expires: Date): Promise<void> {
   (await cookies()).set(COOKIE, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure,
     sameSite: "lax",
     path: "/",
     expires,
@@ -20,7 +23,8 @@ export async function writeSessionCookie(token: string, expires: Date): Promise<
 }
 
 export async function clearSessionCookie(): Promise<void> {
-  (await cookies()).delete(COOKIE);
+  // Set, not delete(): browsers ignore changes to a __Host- cookie without Secure.
+  (await cookies()).set(COOKIE, "", { httpOnly: true, secure, sameSite: "lax", path: "/", maxAge: 0 });
 }
 
 /** The signed-in admin, looked up once per request. */

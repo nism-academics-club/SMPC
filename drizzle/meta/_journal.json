@@ -36,6 +36,13 @@
       "when": 1798740804745,
       "tag": "0004_newsletter",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798740868038,
+      "tag": "0005_audit_log",
+      "breakpoints": true
     }
   ]
 }

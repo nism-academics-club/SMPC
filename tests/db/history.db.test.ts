@@ -16,7 +16,10 @@ describe.skipIf(!url)("history against Postgres", async () => {
   const history = await import("@/lib/history");
   const db = getDb()!;
 
-  const clear = () => db.delete(schema.indicatorEntries).where(eq(schema.indicatorEntries.indicatorId, ID));
+  const clear = async () => {
+    await db.delete(schema.indicatorEntries).where(eq(schema.indicatorEntries.indicatorId, ID));
+    await db.delete(schema.adminAuditLog).where(eq(schema.adminAuditLog.actor, ID));
+  };
 
   beforeAll(clear);
   beforeEach(clear);
@@ -48,24 +51,24 @@ describe.skipIf(!url)("history against Postgres", async () => {
   });
 
   it("logs manual values, keeping an explicit change when given", async () => {
-    await history.appendManual(ID, { value: "4.82", asOf: "Oct", note: "n" });
-    const computed = await history.appendManual(ID, { value: "5.10", asOf: "Nov", note: "n" });
+    await history.appendManual(ID, { value: "4.82", asOf: "Oct", note: "n" }, ID);
+    const computed = await history.appendManual(ID, { value: "5.10", asOf: "Nov", note: "n" }, ID);
     expect(computed).toMatchObject({ change: "+0.28 vs prev", trend: "up", fetchedBy: "manual" });
-    const explicit = await history.appendManual(ID, { value: "5.10", asOf: "Nov rev", note: "n", change: "Revised", trend: "flat" });
+    const explicit = await history.appendManual(ID, { value: "5.10", asOf: "Nov rev", note: "n", change: "Revised", trend: "flat" }, ID);
     expect(explicit).toMatchObject({ change: "Revised", trend: "flat" });
   });
 
   it("reports the latest entry and the count per indicator", async () => {
-    await history.appendManual(ID, { value: "1", asOf: "a", note: "n" });
-    await history.appendManual(ID, { value: "2", asOf: "b", note: "n" });
+    await history.appendManual(ID, { value: "1", asOf: "a", note: "n" }, ID);
+    await history.appendManual(ID, { value: "2", asOf: "b", note: "n" }, ID);
     const summary = (await history.getLatestAll()).get(ID);
     expect(summary).toMatchObject({ count: 2, latest: { value: "2" } });
   });
 
   it("deletes only the named entry of the named indicator", async () => {
-    const entry = await history.appendManual(ID, { value: "1", asOf: "a", note: "n" });
-    expect(await history.deleteEntry("cpi", entry.entryId!)).toBe(false);
-    expect(await history.deleteEntry(ID, entry.entryId!)).toBe(true);
+    const entry = await history.appendManual(ID, { value: "1", asOf: "a", note: "n" }, ID);
+    expect(await history.deleteEntry("cpi", entry.entryId!, ID)).toBe(false);
+    expect(await history.deleteEntry(ID, entry.entryId!, ID)).toBe(true);
     expect(await history.getHistory(ID)).toEqual([]);
   });
 });

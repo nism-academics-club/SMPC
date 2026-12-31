@@ -11,6 +11,7 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { setPassword } from "../lib/admin-auth";
+import { recordAudit } from "../lib/audit";
 import * as schema from "../lib/db/schema";
 import { pgConnectionString } from "../lib/db/url";
 
@@ -29,6 +30,11 @@ try {
   await setPassword(ADMIN_ID, ADMIN_PASSWORD, db);
   const [user] = await db.select().from(schema.adminUsers).where(eq(schema.adminUsers.loginId, ADMIN_ID));
   await db.delete(schema.adminSessions).where(eq(schema.adminSessions.userId, user!.id));
+  await recordAudit(db, {
+    actor: "script",
+    action: "admin.password",
+    summary: `Set the password of ${ADMIN_ID} with npm run admin:password`,
+  });
   console.log("Password saved.");
 } catch (e) {
   console.error(e instanceof Error ? e.message : e);

@@ -15,6 +15,9 @@ const NewEntry = z.object({
   fetchedAt: z.iso.datetime({ offset: true }).optional(),
 });
 
+/** Scripts share ADMIN_SECRET, so the audit log can only say it was the API. */
+const ACTOR = "API";
+
 type Ctx = RouteContext<"/api/admin/indicators/[id]">;
 
 async function guard(req: Request, ctx: Ctx): Promise<NextResponse | string> {
@@ -52,7 +55,7 @@ export async function POST(req: Request, ctx: Ctx) {
     const entry = await appendManual(id, {
       ...rest,
       fetchedAt: fetchedAt ? new Date(fetchedAt) : undefined,
-    });
+    }, ACTOR);
     return NextResponse.json({ ok: true, entry }, { status: 201 });
   } catch (e) {
     return dbError(e);
@@ -69,7 +72,7 @@ export async function DELETE(req: Request, ctx: Ctx) {
     return NextResponse.json({ ok: false, error: "entryId query parameter is required" }, { status: 400 });
   }
   try {
-    const deleted = await deleteEntry(id, entryId);
+    const deleted = await deleteEntry(id, entryId, ACTOR);
     return deleted
       ? NextResponse.json({ ok: true })
       : NextResponse.json({ ok: false, error: "Entry not found" }, { status: 404 });

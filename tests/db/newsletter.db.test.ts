@@ -8,6 +8,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 const url = process.env.TEST_DATABASE_URL;
 const EMAIL = "__vitest__@example.com";
+const ACTOR = "__vitest_newsletter__";
 
 describe.skipIf(!url)("newsletter against Postgres", async () => {
   process.env.DATABASE_URL = url ?? "";
@@ -21,6 +22,7 @@ describe.skipIf(!url)("newsletter against Postgres", async () => {
   async function clean() {
     await db.delete(table).where(like(table.email, "\\_\\_vitest\\_\\_%"));
     await db.delete(schema.newsletterAttempts);
+    await db.delete(schema.adminAuditLog).where(eq(schema.adminAuditLog.actor, ACTOR));
   }
   beforeEach(clean);
   afterAll(async () => {
@@ -64,11 +66,14 @@ describe.skipIf(!url)("newsletter against Postgres", async () => {
     await news.subscribe(EMAIL, "ip");
     const { id } = (await find())!;
     expect((await news.getSubscriberCounts()).pending).toBe(before.pending + 1);
-    await news.unsubscribeById(id);
+    await news.unsubscribeById(id, ACTOR);
     expect((await news.getSubscriberCounts()).unsubscribed).toBe(before.unsubscribed + 1);
-    await news.deleteSubscriber(id);
+    await news.deleteSubscriber(id, ACTOR);
     expect(await find()).toBeUndefined();
-    await expect(news.deleteSubscriber(id)).rejects.toThrow("no longer exists");
+    await expect(news.deleteSubscriber(id, ACTOR)).rejects.toThrow("no longer exists");
+    const log = await db.select().from(schema.adminAuditLog).where(eq(schema.adminAuditLog.actor, ACTOR));
+    expect(log.map((r) => r.action).sort()).toEqual(["subscriber.delete", "subscriber.unsubscribe"]);
+    expect(JSON.stringify(log)).not.toContain(EMAIL);
   });
 
   it("limits sign-ups from one network without blocking others or storing its address", async () => {

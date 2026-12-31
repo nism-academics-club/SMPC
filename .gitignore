@@ -14,6 +14,9 @@ next-env.d.ts
 # uploaded files when no Supabase Storage is configured
 /.uploads/
 
+# local backups (scripts/backup.sh)
+/backups/
+
 # misc
 .DS_Store
 *.log

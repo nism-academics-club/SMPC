@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { and, count, desc, eq, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { z } from "zod";
+import { recordAudit } from "./audit";
 import { getDb, type Db } from "./db";
 import { newsletterAttempts, newsletterSubscribers as subscribers } from "./db/schema";
 import { UserError } from "./errors";
@@ -124,19 +125,28 @@ export async function getSubscriberCounts(): Promise<Record<SubscriberStatus, nu
   return row!;
 }
 
-export async function unsubscribeById(id: number): Promise<void> {
-  const [row] = await requireDb()
-    .update(subscribers)
-    .set({ unsubscribedAt: sql`coalesce(${subscribers.unsubscribedAt}, now())` })
-    .where(eq(subscribers.id, id))
-    .returning({ id: subscribers.id });
-  if (!row) throw new UserError("That subscriber no longer exists.");
+export async function unsubscribeById(id: number, actor: string): Promise<void> {
+  await requireDb().transaction(async (tx) => {
+    const [row] = await tx
+      .update(subscribers)
+      .set({ unsubscribedAt: sql`coalesce(${subscribers.unsubscribedAt}, now())` })
+      .where(eq(subscribers.id, id))
+      .returning({ id: subscribers.id });
+    if (!row) throw new UserError("That subscriber no longer exists.");
+    await recordAudit(tx, { actor, action: "subscriber.unsubscribe", summary: `Unsubscribed newsletter subscriber no. ${id}` });
+  });
 }
 
-/** Removes the address completely, for people who ask for their data to be erased. */
-export async function deleteSubscriber(id: number): Promise<void> {
-  const [row] = await requireDb().delete(subscribers).where(eq(subscribers.id, id)).returning({ id: subscribers.id });
-  if (!row) throw new UserError("That subscriber no longer exists.");
+/**
+ * Removes the address completely, for people who ask for their data to be
+ * erased. The audit log therefore gets the row's number, never the address.
+ */
+export async function deleteSubscriber(id: number, actor: string): Promise<void> {
+  await requireDb().transaction(async (tx) => {
+    const [row] = await tx.delete(subscribers).where(eq(subscribers.id, id)).returning({ id: subscribers.id });
+    if (!row) throw new UserError("That subscriber no longer exists.");
+    await recordAudit(tx, { actor, action: "subscriber.delete", summary: `Erased newsletter subscriber no. ${id}` });
+  });
 }
 
 /** Quotes a value, and stops spreadsheets from running one that looks like a formula. */

@@ -1,0 +1,68 @@
+name: Backup
+
+# Saves an encrypted copy of the live data every night. See "Backups" in README.md.
+# This repository is public, so anyone can download its artifacts: only the
+# encrypted file may ever be uploaded here, never a plain dump.
+on:
+  schedule:
+    - cron: "40 20 * * *" # 02:10 IST
+  workflow_dispatch:
+
+concurrency:
+  group: backup
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: Encrypted database backup
+    # Not on forks, which don't have the secrets.
+    if: github.repository == 'nism-academics-club/smpc'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check that backups are set up
+        id: setup
+        run: |
+          if [ -n "$BACKUP_DATABASE_URL" ] && [ -n "$BACKUP_PASSPHRASE" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No backup was made. Add the BACKUP_DATABASE_URL and BACKUP_PASSPHRASE repository secrets (README, Backups)."
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.setup.outputs.ready
+
+      - uses: actions/setup-node@v7
+        if: steps.setup.outputs.ready
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install tools
+        if: steps.setup.outputs.ready
+        # pg_dump must be at least as new as the server, which runs Postgres 17.
+        run: |
+          npm ci
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Back up
+        if: steps.setup.outputs.ready
+        run: scripts/backup.sh backups
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+
+      - uses: actions/upload-artifact@v7
+        if: steps.setup.outputs.ready
+        with:
+          name: smpc-backup
+          path: backups/*.gpg
+          if-no-files-found: error
+          retention-days: 90
