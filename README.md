@@ -215,6 +215,10 @@ Edit `lib/db/schema.ts`, run `npm run db:generate`, commit the new file in `driz
 
 Generate secrets with `openssl rand -hex 32`. See [.env.example](.env.example). Never commit real values.
 
+If the database password contains characters such as `@`, `#`, `/` or `%`, percent-encode them in the URL (for example `@` becomes `%40`), or the connection fails.
+
+A production server that starts without `DATABASE_URL`, `CRON_SECRET` or `ADMIN_SECRET` still runs, but logs an `[env] ... is not set` warning naming what won't work.
+
 ## Deploy
 
 1. Import the repo on Vercel (or run `npx vercel`).
