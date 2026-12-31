@@ -54,6 +54,24 @@ describe("SourceReader", () => {
     expect(mock).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps trying a gateway that refuses half of the requests, up to eight times", async () => {
+    vi.useFakeTimers();
+    const refusal = () => new Response("<html>", { status: 400, headers: { "content-type": "text/html" } });
+    const run = async (http: SourceReader) => {
+      const page = http.text("MoSPI", URL_A).catch((e: Error) => e.message);
+      await vi.runAllTimersAsync();
+      return page;
+    };
+    const http = new SourceReader();
+    answers(...Array.from({ length: 5 }, refusal), new Response("ok"));
+    expect(await run(http)).toBe("ok");
+    expect(http.attempts).toBe(6);
+    const mock = answers(...Array.from({ length: 9 }, refusal));
+    expect(await run(new SourceReader())).toBe("MoSPI answered HTTP 400");
+    expect(mock).toHaveBeenCalledTimes(8);
+    vi.useRealTimers();
+  });
+
   it("doesn't take a firewall's refusal for the page", async () => {
     answers(new Response("<html><head><title>Request Rejected</title></head></html>"));
     await expect(new SourceReader(noWaiting()).text("RBI", URL_A)).rejects.toThrow("RBI refused the request");

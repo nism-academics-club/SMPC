@@ -1,7 +1,7 @@
 import type { FetcherTag } from "./indicators";
 import { officialFetchers } from "./official-fetchers";
 import { SourceReader } from "./source-client";
-import { fixed, inRange } from "./source-parsing";
+import { fixed, inRange, toNumber } from "./source-parsing";
 
 export type FetchResult = {
   value: string;
@@ -25,12 +25,12 @@ export async function runFetcher(tag: FetcherTag, http = new SourceReader(), now
       return fetchUsdInr(http);
     case "frankfurter-dxy":
       return fetchDollarIndex(http);
-    case "fred-DGS10":
-      return fetchFredLatest(http, "DGS10", "10-Year US Treasury Constant Maturity yield.");
-    case "fred-DFF":
-      return fetchFredLatest(http, "DFF", "Effective US federal funds rate, daily.");
+    case "treasury-10y":
+      return fetchTreasury10y(http, now);
+    case "nyfed-effr":
+      return fetchFedFunds(http);
     case "fred-DCOILBRENTEU":
-      return fetchFredLatest(http, "DCOILBRENTEU", "Brent crude spot price (FOB Europe), US$ per barrel.");
+      return fetchBrent(http);
     default:
       return officialFetchers[tag](http, now);
   }
@@ -72,16 +72,80 @@ async function fetchDollarIndex(http: SourceReader): Promise<FetchResult> {
   };
 }
 
-// --- FRED (no API key — uses the public chart CSV endpoint) -----------------
+// --- US Treasury and New York Fed -------------------------------------------
+// They publish the numbers that FRED republishes as DGS10 and DFF. FRED's
+// firewall drops connections from Vercel; these need no key and answer servers.
 
-async function fetchFredLatest(http: SourceReader, seriesId: string, note: string): Promise<FetchResult> {
-  const last = lastNumericCsvRow(await http.text("FRED", `https://fred.stlouisfed.org/graph/fredgraph.csv?id=${seriesId}`));
-  if (!last) throw new Error(`FRED returned no values for ${seriesId}`);
+const TREASURY = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv";
+
+async function fetchTreasury10y(http: SourceReader, now: Date): Promise<FetchResult> {
+  // There is a file for each year, with nothing in it until the year's first trading day.
+  const year = now.getUTCFullYear();
+  for (const y of [year, year - 1]) {
+    const last = latestTreasury10y(await http.text("US Treasury", `${TREASURY}/${y}/all?type=daily_treasury_yield_curve&field_tdr_date_value=${y}&_format=csv`));
+    if (!last) continue;
+    const value = fixed(inRange("10-year Treasury yield", last.value, 0, 20), 2);
+    return {
+      value,
+      asOf: `US Treasury · ${last.date}`,
+      note: `10-year US Treasury constant maturity (par) yield of ${value}% on ${last.date}, from the Treasury's daily yield curve.`,
+    };
+  }
+  throw new Error("The US Treasury's yield curve lists no 10-year yield");
+}
+
+/** Rows read `12/31/2026,4.37,...`, under a header that names each maturity. Maturities get added now and then. */
+export function latestTreasury10y(csv: string): { date: string; value: number } | null {
+  const [header = "", ...rows] = csv.trim().split(/\r?\n/).map((line) => line.replace(/"/g, "").split(","));
+  const column = header.indexOf("10 Yr");
+  if (column < 0) return null;
+  return rows
+    .map((cells) => ({ date: (cells[0] ?? "").replace(/^(\d{2})\/(\d{2})\/(\d{4})$/, "$3-$1-$2"), value: toNumber(cells[column]) }))
+    .filter((r): r is { date: string; value: number } => /^\d{4}-/.test(r.date) && r.value != null)
+    .reduce<{ date: string; value: number } | null>((best, r) => (!best || r.date > best.date ? r : best), null);
+}
+
+async function fetchFedFunds(http: SourceReader): Promise<FetchResult> {
+  const data = (await http.json("New York Fed", "https://markets.newyorkfed.org/api/rates/unsecured/effr/last/1.json")) as {
+    refRates?: Array<{ type?: string; effectiveDate?: string; percentRate?: number }>;
+  } | null;
+  const rate = data?.refRates?.find((r) => r.type === "EFFR");
+  const value = fixed(inRange("Effective federal funds rate", rate?.percentRate, 0, 25), 2);
   return {
-    value: last.value.toFixed(2),
-    asOf: `Official release · ${last.date}`,
-    note: `${note} Data sourced from the official series publisher for ${seriesId}.`,
+    value,
+    asOf: `New York Fed · ${rate!.effectiveDate}`,
+    note: `Effective US federal funds rate of ${value}% on ${rate!.effectiveDate}, from the Federal Reserve Bank of New York.`,
   };
+}
+
+// --- Brent, from FRED -------------------------------------------------------
+
+/**
+ * With FRED_API_KEY this uses FRED's API, which is meant for servers. Without
+ * it, the CSV behind FRED's charts, which its firewall may refuse to servers.
+ */
+async function fetchBrent(http: SourceReader): Promise<FetchResult> {
+  const key = process.env.FRED_API_KEY;
+  const last = key ? await fredObservation(http, key) : lastNumericCsvRow(await http.text("FRED", "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DCOILBRENTEU"));
+  if (!last) throw new Error("FRED returned no values for DCOILBRENTEU");
+  return {
+    value: fixed(inRange("Brent crude price", last.value, 5, 300), 2),
+    asOf: `Official release · ${last.date}`,
+    note: "Brent crude spot price (FOB Europe), US$ per barrel, from the US Energy Information Administration via FRED (DCOILBRENTEU).",
+  };
+}
+
+async function fredObservation(http: SourceReader, key: string) {
+  // The latest days are often blank.
+  const query = new URLSearchParams({ series_id: "DCOILBRENTEU", file_type: "json", sort_order: "desc", limit: "15", api_key: key });
+  const data = (await http.json("FRED's API", `https://api.stlouisfed.org/fred/series/observations?${query}`)) as {
+    observations?: Array<{ date: string; value: string }>;
+  } | null;
+  for (const o of data?.observations ?? []) {
+    const value = toNumber(o.value);
+    if (value != null) return { date: o.date, value };
+  }
+  return null;
 }
 
 // --- CSV helpers ------------------------------------------------------------

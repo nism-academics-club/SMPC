@@ -9,7 +9,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vites
 vi.mock("@/lib/indicators", () => ({
   indicators: [
     { id: "__vitest__usd", fetcher: "frankfurter-usd-inr" },
-    { id: "__vitest__us10y", fetcher: "fred-DGS10" },
+    { id: "__vitest__us10y", fetcher: "nyfed-effr" },
     { id: "__vitest__repo", fetcher: "rbi-repo-rate" },
     { id: "__vitest__manual" },
     { id: "__vitest__kharif", fetcher: "pib-kharif-area" },
@@ -43,7 +43,7 @@ describe.skipIf(!url)("refresh runs against Postgres", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.stubGlobal("fetch", vi.fn(async (input: string) => {
       if (input.includes("frankfurter")) return Response.json({ date: "2026-12-18", rates: { INR: 91.234 } });
-      if (input.includes("fred")) return new Response("down", { status: 503 });
+      if (input.includes("newyorkfed")) return new Response("down", { status: 503 });
       throw new TypeError("fetch failed", { cause: new Error("connect ETIMEDOUT") });
     }));
   });
@@ -64,7 +64,7 @@ describe.skipIf(!url)("refresh runs against Postgres", async () => {
     const results = await runRefresh("admin", T);
     expect(results).toEqual([
       { id: `${T}usd`, status: "changed", value: "91.23", prev: undefined, attempts: 1 },
-      { id: `${T}us10y`, status: "fetch-failed", error: "FRED answered HTTP 503", attempts: 3 },
+      { id: `${T}us10y`, status: "fetch-failed", error: "New York Fed answered HTTP 503", attempts: 3 },
       { id: `${T}repo`, status: "fetch-failed", error: "fetch failed: connect ETIMEDOUT", attempts: 3 },
       { id: `${T}kharif`, status: "unchanged", attempts: 0 },
       { id: `${T}spread`, status: "changed", value: "from 91.23", prev: undefined },

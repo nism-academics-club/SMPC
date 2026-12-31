@@ -4,8 +4,8 @@ export type IndicatorTrend = "up" | "down" | "flat";
 export type FetcherTag =
   | "frankfurter-usd-inr"
   | "frankfurter-dxy"
-  | "fred-DGS10"
-  | "fred-DFF"
+  | "treasury-10y"
+  | "nyfed-effr"
   | "fred-DCOILBRENTEU"
   | "rbi-repo-rate"
   | "mospi-cpi"
@@ -483,12 +483,12 @@ export const indicators: Indicator[] = [
     label: "US 10-Year Treasury Yield",
     category: "Global",
     unit: "%",
-    source: "FRED (St. Louis Fed) — DGS10",
-    sourceUrl: "https://fred.stlouisfed.org/series/DGS10",
+    source: "US Treasury, daily par yield curve",
+    sourceUrl: "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve",
     loggedBy: "Chief Economist",
     description:
       "Constant-maturity 10-Year US Treasury yield. The global risk-free benchmark; anchors EM term premia and FII bond flows into India.",
-    fetcher: "fred-DGS10",
+    fetcher: "treasury-10y",
     frequency: "daily",
   },
   {
@@ -496,12 +496,12 @@ export const indicators: Indicator[] = [
     label: "US Fed Funds Rate",
     category: "Global",
     unit: "%",
-    source: "FRED (St. Louis Fed) — DFF",
-    sourceUrl: "https://fred.stlouisfed.org/series/DFF",
+    source: "Federal Reserve Bank of New York, EFFR",
+    sourceUrl: "https://www.newyorkfed.org/markets/reference-rates/effr",
     loggedBy: "Chief Economist",
     description:
       "The effective US federal funds rate. The gap to India's repo rate affects capital flows and the rupee.",
-    fetcher: "fred-DFF",
+    fetcher: "nyfed-effr",
     frequency: "daily",
   },
   {

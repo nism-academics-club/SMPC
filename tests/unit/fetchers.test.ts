@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { lastNumericCsvRow, parseCsvRows, runFetcher } from "@/lib/fetchers";
+import { lastNumericCsvRow, latestTreasury10y, parseCsvRows, runFetcher } from "@/lib/fetchers";
 import { SourceClient, SourceReader } from "@/lib/source-client";
 
 describe("FRED CSV helpers", () => {
@@ -24,6 +24,7 @@ describe("FRED CSV helpers", () => {
 describe("runFetcher", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
 
@@ -38,9 +39,41 @@ describe("runFetcher", () => {
     });
   });
 
-  it("reads the latest FRED observation", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("observation_date,DGS10\n2026-12-17,4.79\n")));
-    expect(await runFetcher("fred-DGS10")).toMatchObject({ value: "4.79", asOf: "Official release · 2026-12-17" });
+  const treasury = (...rows: string[]) => ['Date,"1 Mo","10 Yr","20 Yr"', ...rows].join("\n");
+
+  it("reads the Treasury's newest 10-year yield, by the name of its column", () => {
+    expect(latestTreasury10y(treasury("12/30/2026,4.33,5.06,5.50", "12/31/2026,4.37,5.21,5.62", "12/29/2026,4.34,5.07,5.49"))).toEqual({ date: "2026-12-31", value: 5.21 });
+    expect(latestTreasury10y(treasury("12/31/2026,4.37,,5.62", "12/30/2026,4.33,5.06,5.50"))?.value).toBe(5.06);
+    expect(latestTreasury10y("<html>Maintenance</html>")).toBeNull();
+  });
+
+  it("uses last year's Treasury file until this year's has a row", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(url.includes("/2027/") ? treasury() : treasury("12/31/2026,4.37,5.21,5.62"))));
+    expect(await runFetcher("treasury-10y", undefined, new Date("2027-01-01T03:00:00Z"))).toMatchObject({ value: "5.21", asOf: "US Treasury · 2026-12-31" });
+  });
+
+  it("reads the effective federal funds rate", async () => {
+    const refRates = [{ effectiveDate: "2026-12-30", type: "EFFR", percentRate: 4.14 }];
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ refRates })));
+    expect(await runFetcher("nyfed-effr")).toMatchObject({ value: "4.14", asOf: "New York Fed · 2026-12-30" });
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ refRates: [] })));
+    await expect(runFetcher("nyfed-effr")).rejects.toThrow("not found");
+  });
+
+  it("reads Brent from FRED's chart data, or from its API when there is a key", async () => {
+    vi.stubEnv("FRED_API_KEY", "");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("observation_date,DCOILBRENTEU\n2026-12-28,88.10\n2026-12-29,\n")));
+    expect(await runFetcher("fred-DCOILBRENTEU")).toMatchObject({ value: "88.10", asOf: "Official release · 2026-12-28" });
+
+    vi.stubEnv("FRED_API_KEY", "abc");
+    const observations = [{ date: "2026-12-30", value: "." }, { date: "2026-12-29", value: "88.09" }];
+    const mock = vi.fn(async (url: string) => Response.json({ url, observations }));
+    vi.stubGlobal("fetch", mock);
+    expect(await runFetcher("fred-DCOILBRENTEU")).toMatchObject({ value: "88.09", asOf: "Official release · 2026-12-29" });
+    expect(mock.mock.calls[0]?.[0]).toMatch(/^https:\/\/api\.stlouisfed\.org\/.*api_key=abc/);
+
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 400 })));
+    await expect(runFetcher("fred-DCOILBRENTEU")).rejects.toThrow(/^FRED's API answered HTTP 400$/);
   });
 
   it("computes the dollar index with ICE's formula", async () => {
