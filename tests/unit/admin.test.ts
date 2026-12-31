@@ -106,6 +106,11 @@ describe("admin form validation", () => {
     expect(meetingInput.safeParse({ ...m, status: "completed" }).success).toBe(false);
   });
 
+  it("accepts a completed meeting with a calibrated tightening stance", () => {
+    const m = { number: 5, date: "December 2026", status: "completed", decision: "HIKE", rate: "5.75%", stance: "Calibrated Tightening", vote: "5-0", memberVotes: [], dataPoints: [], attachments: [], rbiMatched: false, confetti: false };
+    expect(meetingInput.safeParse(m).success).toBe(true);
+  });
+
   it("rejects photos and links that point elsewhere", () => {
     const m = { id: 1, name: "A", photo: "/members/a-b.jpeg", linkedin: "https://www.linkedin.com/in/a" };
     expect(memberInput.safeParse(m).success).toBe(true);
