@@ -17,7 +17,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. Without `DATABASE_URL` the indicator board serves `data/history.json` read-only, which is enough for working on the UI. Logging values returns 503.
+Open http://localhost:3000. Without `DATABASE_URL` the site serves its bundled content read-only, which is enough for working on the public pages. `/admin` needs a database.
 
 ### 2. With a local Postgres (recommended before deploying)
 
@@ -32,10 +32,12 @@ Create `.env.local` (it is git-ignored):
 ```bash
 DATABASE_URL=postgres://postgres:postgres@localhost:5432/smpc
 ADMIN_SECRET=local-admin
+ADMIN_ID=admin
+ADMIN_PASSWORD=local-password
 CRON_SECRET=local-cron
 ```
 
-Then create the table, load the history and start the site:
+Then create the tables, load the content and start the site:
 
 ```bash
 npm run db:migrate
@@ -43,7 +45,7 @@ npm run db:seed
 npm run dev
 ```
 
-Try the write path:
+Sign in at http://localhost:3000/admin with the ID and password above. To try the script API:
 
 ```bash
 curl -X POST http://localhost:3000/api/admin/indicators/cpi \
@@ -67,7 +69,7 @@ npm run build && npm run start
 | Command | What it runs |
 | --- | --- |
 | `npm test` | Vitest unit tests in `tests/unit` (data, fetchers, auth, API route handlers, SEO routes). Database tests in `tests/db` run too when `TEST_DATABASE_URL` is set |
-| `npm run test:e2e` | Playwright smoke tests in `tests/e2e` against a production build, on a desktop and a phone viewport, including axe accessibility checks in light and dark mode. Run `npm run build` first |
+| `npm run test:e2e` | Playwright smoke tests in `tests/e2e` against a production build, on a desktop and a phone viewport, including axe accessibility checks in light and dark mode. The admin tests write data, so they run only when the shell's `DATABASE_URL` is a migrated and seeded database on localhost. Run `npm run build` first |
 
 ```bash
 # database tests: point at a migrated, disposable database (never production)
@@ -94,7 +96,8 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit and database tests in
 | `npm run check` | Lint, typecheck, unit tests and build |
 | `npm run db:generate` | Generate a SQL migration in `drizzle/` after editing `lib/db/schema.ts` |
 | `npm run db:migrate` | Apply pending migrations to the database |
-| `npm run db:seed` | Load `data/history.json` into an empty database (`-- --reset` to reload, `-- --sql` to print SQL) |
+| `npm run db:seed` | Load the bundled history, founding batch and first meetings where missing (`-- --reset` reloads indicator history only, `-- --sql` prints its SQL) |
+| `npm run admin:password` | Create an admin or reset a password |
 | `npm run db:studio` | Browse the database with Drizzle Studio |
 
 ## Sections
@@ -113,13 +116,41 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit and database tests in
 - **Images** go through `next/image`, which serves resized AVIF/WebP. Keep originals in `public/` around 1-2x their displayed size.
 - **Intro video** is a 7.5 MB H.264 file with `preload="none"`, so it costs nothing until someone presses play.
 
-## Editing the content
+## Admin area
 
-- **Members and roles**: [lib/members.ts](lib/members.ts). To swap who holds which role, edit `name` and `photo` on the matching role.
+Go to `/admin` on the site. It isn't linked from any page, listed in the sitemap, or open to search engines, and every admin page and action checks the sign-in on the server.
+
+| Page | What you can do |
+| --- | --- |
+| Committee | Change roles for a session (February, April, June, August, October, December), edit members and photos, add a new batch of six, rename a batch |
+| Indicators | Log a new value for any card, correct or delete a past entry. An override of an automatic card lasts until the next check finds a different value |
+| Meetings | Add or edit a meeting, upload its minutes and other PDFs, record votes, data and the RBI comparison. Upcoming meetings can be deleted, completed ones can't |
+| Account | Change your password, which signs out your other browsers |
+
+**Nothing about the committee is lost.** Adding a batch keeps the earlier ones, and each role change is saved as a new record tagged with its session, together with the role's text at that time. Members keep their display order whatever their roles. The public history is at `/committee`; a batch whose roles never changed shows a short note there instead of the roles table.
+
+### First sign-in
+
+1. Set `ADMIN_ID` and `ADMIN_PASSWORD` (at least 10 characters) where the site runs, and restart or redeploy.
+2. Sign in at `/admin` with them. That creates the admin, storing only a scrypt hash of the password.
+3. Change the password under **Account** if you like, then remove `ADMIN_PASSWORD` from the environment. Once an admin exists, both variables are ignored.
+
+To reset a forgotten password or add another admin, run `ADMIN_ID=... ADMIN_PASSWORD=... npm run admin:password` with `DATABASE_URL` set.
+
+Sign-ins last 12 hours. After 5 failed attempts from one address, or 100 from all addresses, sign-in is blocked for 15 minutes.
+
+### Uploads
+
+Vercel's disk is read-only and its functions accept at most 4.5 MB per request, so uploads go from the browser straight to a private Supabase Storage bucket (`smpc-uploads`, created by the migrations) through a one-time signed link. The site serves them at `/uploads/...`. Photos are shrunk in the browser first, which also removes hidden location data. The limit is 20 MB per file.
+
+Set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (Supabase **Project Settings > API Keys > Secret keys**). Without them, `npm run dev` saves uploads to `.uploads/`, and a production server turns uploads off.
+
+## Editing the content in code
+
+- **Role titles and descriptions**: [lib/roles.ts](lib/roles.ts). Changes apply to role changes saved afterwards. `NEW_BATCH_ROLE_KEYS` lists the six roles a new batch gets; existing batches keep the six they already have.
 - **Faculty advisor**: [lib/advisor.ts](lib/advisor.ts).
-- **Meetings**: [lib/meetings.ts](lib/meetings.ts). Add a meeting by appending to the array; its page, sitemap entry and share image are generated from it. Documents live in `public/documents`.
 - **Indicator cards**: [lib/indicators.ts](lib/indicators.ts) holds each card's metadata (label, category, source, cadence).
-- **Indicator values**: stored in the `indicator_entries` table, one row per logged value. The card shows the latest row; the history modal shows them all. Log new values through the admin API (see [Logging a manual value](#logging-a-manual-value)). [data/history.json](data/history.json) is only the initial seed and the offline fallback.
+- [lib/members.ts](lib/members.ts), [lib/meetings.ts](lib/meetings.ts) and [data/history.json](data/history.json) are only the initial seed and the fallback without a database. Edit live content at `/admin`.
 
 ## Live data
 
@@ -127,7 +158,7 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit and database tests in
 
 ```
 Vercel Cron (daily) ──► /api/refresh ──► fetchers ──► Postgres (indicator_entries)
-Members ──► /api/admin/indicators/<id> ─────────────► Postgres
+Members ──► /admin, /api/admin/indicators/<id> ─────► Postgres
 Browser ──► /api/indicators, /api/history/<id> ◄──── Postgres
 ```
 
@@ -145,9 +176,9 @@ The other 20 cards are logged by committee members. The browser re-reads `/api/i
 
 To add a feed, add a `FetcherTag` and set `fetcher` on the card in `lib/indicators.ts`, then handle the tag in `runFetcher` in `lib/fetchers.ts`.
 
-### Logging a manual value
+### Logging a manual value from a script
 
-`POST /api/admin/indicators/<id>` with `Authorization: Bearer $ADMIN_SECRET`:
+People use `/admin`. Scripts can use the API: `POST /api/admin/indicators/<id>` with `Authorization: Bearer $ADMIN_SECRET`:
 
 ```bash
 curl -X POST https://<your-site>/api/admin/indicators/cpi \
@@ -183,7 +214,7 @@ curl -X POST -H "Authorization: Bearer $ADMIN_SECRET" https://<your-site>/api/re
 
 ## Database
 
-The schema lives in [lib/db/schema.ts](lib/db/schema.ts) and its SQL migrations in [drizzle/](drizzle). Row Level Security is on with no policies, so Supabase's public Data API can't read or write the table; the app connects as the database owner through `DATABASE_URL`.
+The schema lives in [lib/db/schema.ts](lib/db/schema.ts) and its SQL migrations in [drizzle/](drizzle). Row Level Security is on with no policies, so Supabase's public Data API can't read or write the tables; the app connects as the database owner through `DATABASE_URL`.
 
 ### Setting up a new database
 
@@ -196,7 +227,7 @@ The schema lives in [lib/db/schema.ts](lib/db/schema.ts) and its SQL migrations 
    npm run db:seed
    ```
 
-   If you can't run commands locally, paste `drizzle/0000_init.sql` and the output of `npm run db:seed -- --sql` into the Supabase SQL editor instead.
+   If you can't run commands locally, paste the files in `drizzle/` in order, then the output of `npm run db:seed -- --sql`, into the Supabase SQL editor instead. Batches and meetings then need `npm run db:seed` from a machine that can connect.
 
 ### Changing the schema
 
@@ -210,6 +241,9 @@ Edit `lib/db/schema.ts`, run `npm run db:generate`, commit the new file in `driz
 | `DATABASE_URL_DIRECT` | `.env.local` only, optional | Session/direct URI (port 5432) for migrations; falls back to `DATABASE_URL` |
 | `CRON_SECRET` | Vercel | Random string; Vercel Cron sends it to `/api/refresh` |
 | `ADMIN_SECRET` | Vercel, and with whoever logs values | Random string for `/api/admin/*` |
+| `SUPABASE_URL` | Vercel | Project URL, `https://<ref>.supabase.co`, for photo and PDF uploads |
+| `SUPABASE_SECRET_KEY` | Vercel | Supabase secret key, for photo and PDF uploads. Server only |
+| `ADMIN_ID`, `ADMIN_PASSWORD` | Vercel, until the first sign-in | Create the first `/admin` account |
 | `NEXT_PUBLIC_SITE_URL` | Vercel, optional | Public URL for canonical links, sitemap and share images; defaults to the Vercel production domain |
 | `TEST_DATABASE_URL` | Local or CI only, optional | Disposable database for the database tests |
 
@@ -217,10 +251,10 @@ Generate secrets with `openssl rand -hex 32`. See [.env.example](.env.example). 
 
 If the database password contains characters such as `@`, `#`, `/` or `%`, percent-encode them in the URL (for example `@` becomes `%40`), or the connection fails.
 
-A production server that starts without `DATABASE_URL`, `CRON_SECRET` or `ADMIN_SECRET` still runs, but logs an `[env] ... is not set` warning naming what won't work.
+A production server that starts without `DATABASE_URL`, `CRON_SECRET`, `ADMIN_SECRET` or the two `SUPABASE_` variables still runs, but logs an `[env] ... is not set` warning naming what won't work.
 
 ## Deploy
 
 1. Import the repo on Vercel (or run `npx vercel`).
-2. Add `DATABASE_URL`, `CRON_SECRET` and `ADMIN_SECRET` under **Settings > Environment Variables**, then redeploy.
+2. Add `DATABASE_URL`, `CRON_SECRET`, `ADMIN_SECRET`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `ADMIN_ID` and `ADMIN_PASSWORD` under **Settings > Environment Variables**, then redeploy.
 3. The cron jobs in `vercel.json` register on the next production deploy; check them under **Settings > Cron Jobs**, where you can also run one by hand.

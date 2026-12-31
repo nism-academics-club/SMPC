@@ -8,6 +8,9 @@ import { Hero } from "@/components/Hero";
 import { Meetings } from "@/components/Meetings";
 import { Members } from "@/components/Members";
 import { Nav } from "@/components/Nav";
+import { getCurrentBatch } from "@/lib/committee";
+import { getMeetings } from "@/lib/meeting-store";
+import { latestMeeting } from "@/lib/meetings";
 import { getIndicatorViews, type IndicatorView } from "@/lib/board";
 import { site, siteUrl } from "@/lib/site";
 
@@ -26,7 +29,7 @@ async function loadBoard(): Promise<IndicatorView[]> {
 }
 
 export default async function Page() {
-  const board = await loadBoard();
+  const [board, batch, meetings] = await Promise.all([loadBoard(), getCurrentBatch(), getMeetings()]);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -41,12 +44,12 @@ export default async function Page() {
     <>
       <Nav />
       <main id="main" className="min-h-screen">
-        <Hero />
+        <Hero latest={latestMeeting(meetings)} />
         <About />
-        <ErrorBoundary section="Members"><Members /></ErrorBoundary>
+        {batch && <ErrorBoundary section="Members"><Members members={batch.members} /></ErrorBoundary>}
         <ErrorBoundary section="FacultyAdvisor"><FacultyAdvisor /></ErrorBoundary>
         <ErrorBoundary section="Flashcards"><Flashcards initial={board} /></ErrorBoundary>
-        <ErrorBoundary section="Meetings"><Meetings /></ErrorBoundary>
+        <ErrorBoundary section="Meetings"><Meetings meetings={meetings} /></ErrorBoundary>
         <Framework />
       </main>
       <Footer />

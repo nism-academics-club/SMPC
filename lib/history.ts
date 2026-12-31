@@ -2,6 +2,7 @@ import { and, asc, desc, eq, getTableColumns, sql } from "drizzle-orm";
 import seedHistory from "@/data/history.json";
 import { getDb } from "./db";
 import { indicatorEntries, type IndicatorEntryRow } from "./db/schema";
+import { UserError } from "./errors";
 import type { IndicatorTrend } from "./indicators";
 
 export type HistoryEntry = {
@@ -20,7 +21,7 @@ export type HistoryStore = Record<string, HistoryEntry[]>;
 
 export type LatestSummary = { latest: HistoryEntry; count: number };
 
-export class DatabaseNotConfiguredError extends Error {
+export class DatabaseNotConfiguredError extends UserError {
   constructor() {
     super("DATABASE_URL is not set, so values can't be saved.");
   }
@@ -169,6 +170,28 @@ export async function appendManual(indicatorId: string, entry: NewEntry): Promis
     })
     .returning();
   return toEntry(row!);
+}
+
+/** Corrects the text of an existing entry in place, keeping its position in the log. */
+export async function updateEntry(
+  indicatorId: string,
+  entryId: number,
+  entry: Pick<NewEntry, "value" | "asOf" | "note" | "change" | "trend">,
+): Promise<boolean> {
+  const db = getDb();
+  if (!db) throw new DatabaseNotConfiguredError();
+  const rows = await db
+    .update(indicatorEntries)
+    .set({
+      value: entry.value,
+      asOf: entry.asOf,
+      note: entry.note,
+      change: entry.change || null,
+      trend: entry.trend ?? null,
+    })
+    .where(and(eq(indicatorEntries.indicatorId, indicatorId), eq(indicatorEntries.id, entryId)))
+    .returning({ id: indicatorEntries.id });
+  return rows.length > 0;
 }
 
 /** Deletes one entry of an indicator, for correcting a mistaken log. */

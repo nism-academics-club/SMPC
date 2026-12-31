@@ -8,6 +8,20 @@
       "when": 1797761138913,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798724291917,
+      "tag": "0001_admin",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798724292332,
+      "tag": "0002_uploads_bucket",
+      "breakpoints": true
     }
   ]
 }

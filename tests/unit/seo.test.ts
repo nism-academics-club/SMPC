@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { siteUrl } from "@/lib/site";
-import { meetings } from "@/lib/meetings";
+import { seedMeetings as meetings } from "@/lib/meetings";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -21,9 +21,10 @@ describe("siteUrl", () => {
 });
 
 describe("sitemap and robots", () => {
-  it("lists the home page and every completed meeting", () => {
+  it("lists the home page and every completed meeting, but not the admin area", async () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://smpc.example.org");
-    const urls = sitemap().map((e) => e.url);
+    const urls = (await sitemap()).map((e) => e.url);
+    expect([...urls, JSON.stringify(robots())].join(" ")).not.toContain("admin");
     expect(urls[0]).toBe("https://smpc.example.org/");
     for (const m of meetings.filter((x) => x.status === "completed")) {
       expect(urls).toContain(`https://smpc.example.org/meetings/${m.number}`);

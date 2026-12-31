@@ -6,11 +6,12 @@ import { describe, expect, it } from "vitest";
 import { RbiBadge } from "@/components/MeetingBadges";
 import {
   adjacentMeetings,
-  getMeeting,
   latestMeeting,
   meetingPath,
-  meetings,
   meetingSummary,
+  parseMeetingNumber,
+  seedMeetings as meetings,
+  tallyVotes,
 } from "@/lib/meetings";
 
 describe("meeting data", () => {
@@ -45,7 +46,7 @@ describe("meeting data", () => {
   });
 
   it("shows Review 4 as matched when its RBI rate decision aligns", () => {
-    const octoberReview = getMeeting(4)!;
+    const octoberReview = meetings.find((m) => m.number === 4)!;
     const badge = renderToStaticMarkup(createElement(RbiBadge, { meeting: octoberReview }));
 
     expect(badge).toContain("Matched RBI MPC");
@@ -53,30 +54,35 @@ describe("meeting data", () => {
 });
 
 describe("meeting helpers", () => {
-  it("builds and resolves meeting paths", () => {
-    const m = meetings[0]!;
-    expect(meetingPath(m)).toBe("/meetings/1");
-    expect(getMeeting("1")).toBe(m);
-    expect(getMeeting(1)).toBe(m);
+  it("builds and parses meeting paths", () => {
+    expect(meetingPath(meetings[0]!)).toBe("/meetings/1");
+    expect(parseMeetingNumber("12")).toBe(12);
+    for (const bad of ["0", "01", "1.5", "-1", "abc", ""]) expect(parseMeetingNumber(bad), bad).toBeUndefined();
   });
 
-  it("rejects unknown or malformed meeting numbers", () => {
-    expect(getMeeting("999")).toBeUndefined();
-    expect(getMeeting("1.5")).toBeUndefined();
-    expect(getMeeting("abc")).toBeUndefined();
+  it("tallies votes without counting abstentions", () => {
+    const votes = (...v: Array<"Hold" | "Hike" | "Cut" | "Abstain">) => v.map((vote) => ({ vote }));
+    expect(tallyVotes(votes("Hold", "Hold", "Hold", "Hold", "Hike", "Abstain"))).toEqual({ vote: "4-1", summary: "Majority" });
+    expect(tallyVotes(votes("Hike", "Hike", "Abstain"))).toEqual({ vote: "2-0", summary: "Unanimous" });
+    expect(tallyVotes(votes("Hold", "Hike"))?.summary).toContain("Tied");
+    expect(tallyVotes(votes("Abstain"))).toBeNull();
+  });
+
+  it("tallies every seeded meeting the same way as its record", () => {
+    for (const m of meetings) expect(tallyVotes(m.memberVotes ?? [])?.vote, `meeting ${m.number}`).toBe(m.vote);
   });
 
   it("finds the latest completed meeting", () => {
     const completed = meetings.filter((m) => m.status === "completed");
-    expect(latestMeeting()).toBe(completed.at(-1));
+    expect(latestMeeting(meetings)).toBe(completed.at(-1));
   });
 
   it("links to the previous and next meetings", () => {
     const first = meetings[0]!;
-    expect(adjacentMeetings(first).prev).toBeUndefined();
-    expect(adjacentMeetings(first).next).toBe(meetings[1]);
+    expect(adjacentMeetings(meetings, first).prev).toBeUndefined();
+    expect(adjacentMeetings(meetings, first).next).toBe(meetings[1]);
     const last = meetings.at(-1)!;
-    expect(adjacentMeetings(last).next).toBeUndefined();
+    expect(adjacentMeetings(meetings, last).next).toBeUndefined();
   });
 
   it("summarises a decision in one sentence", () => {
