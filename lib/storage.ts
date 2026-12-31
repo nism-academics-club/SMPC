@@ -96,6 +96,36 @@ export async function readUpload(key: string): Promise<StoredFile | null> {
   return { body: Readable.toWeb(createReadStream(file)) as ReadableStream<Uint8Array>, contentType };
 }
 
+/** Every uploaded file's key, for backups. Supabase only. */
+export async function listUploads(): Promise<string[]> {
+  const bucket = supabaseBucket();
+  if (!bucket) throw new Error("Set SUPABASE_URL and SUPABASE_SECRET_KEY.");
+  const keys: string[] = [];
+  const limit = 100;
+  for (const kind of Object.keys(UPLOAD_TYPES)) {
+    for (let offset = 0; ; offset += limit) {
+      const { data, error } = await bucket.list(kind, { limit, offset, sortBy: { column: "name", order: "asc" } });
+      if (error) throw error;
+      keys.push(...data.map((f) => `${kind}/${f.name}`).filter(isUploadKey));
+      if (data.length < limit) break;
+    }
+  }
+  return keys;
+}
+
+/** Puts a file from a backup back under its old key. Returns false when it is already there. */
+export async function restoreUpload(key: string, data: Uint8Array): Promise<boolean> {
+  const bucket = supabaseBucket();
+  if (!bucket) throw new Error("Set SUPABASE_URL and SUPABASE_SECRET_KEY.");
+  if (!isUploadKey(key)) throw new Error(`Unexpected file in the backup: ${key}`);
+  const ext = key.split(".").at(-1);
+  const contentType = Object.entries(EXTENSIONS).find(([, e]) => e === ext)![0];
+  const { error } = await bucket.upload(key, data, { contentType, upsert: false });
+  if (!error) return true;
+  if ("statusCode" in error && String(error.statusCode) === "409") return false;
+  throw error;
+}
+
 const ascii = (b: Uint8Array, from: number, to: number) => String.fromCharCode(...b.subarray(from, to));
 
 function looksLike(contentType: string, b: Uint8Array): boolean {

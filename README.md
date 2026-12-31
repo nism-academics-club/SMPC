@@ -125,6 +125,7 @@ Go to `/admin` on the site. It isn't linked from any page, listed in the sitemap
 | Committee | Change roles for a session (February, April, June, August, October, December), edit members and photos, add a new batch of six, rename a batch |
 | Indicators | Log a new value for any card, correct or delete a past entry. An override of an automatic card lasts until the next check finds a different value |
 | Meetings | Add or edit a meeting, upload its minutes and other PDFs, record votes, data and the RBI comparison. Upcoming meetings can be deleted, completed ones can't |
+| Activity | See who changed what and when, with the old and new values, plus every sign-in and failed attempt. Read only |
 | Account | Change your password, which signs out your other browsers |
 
 **Nothing about the committee is lost.** Adding a batch keeps the earlier ones, and each role change is saved as a new record tagged with its session, together with the role's text at that time. Members keep their display order whatever their roles. The public history is at `/committee`; a batch whose roles never changed shows a short note there instead of the roles table.
@@ -137,7 +138,14 @@ Go to `/admin` on the site. It isn't linked from any page, listed in the sitemap
 
 To reset a forgotten password or add another admin, run `ADMIN_ID=... ADMIN_PASSWORD=... npm run admin:password` with `DATABASE_URL` set.
 
-Sign-ins last 12 hours. After 5 failed attempts from one address, or 100 from all addresses, sign-in is blocked for 15 minutes.
+Sign-ins last 12 hours.
+
+### Security
+
+- **Lockouts.** 5 failed sign-ins from one address lock that address for 15 minutes, and 10 lock it for an hour. 10 failures against one admin ID, from any address, lock that ID for 15 minutes, and 20 lock it for an hour. More than 100 failures in 15 minutes from anywhere pause sign-in. Counts are kept in the database for a day, so they hold across servers, and a successful sign-in clears them. The last two locks don't apply at an address where that admin signed in during the past 30 days, so a stranger can't lock the admin out on purpose.
+- **Activity log.** Every admin change is saved in `admin_audit_log` in the same transaction as the change itself, so one can't happen without the other. Passwords and secrets are never logged, sign-in events include the IP address, and values logged by script appear as "API". New admin writes should call `recordAudit` (`lib/audit.ts`).
+- **Requests from other sites** are refused: admin actions need the browser to confirm that they came from this site (`lib/same-origin.ts`), and the session cookie is `HttpOnly`, `Secure`, `SameSite=Lax` and bound to this exact host.
+- **Security headers** are set in `lib/security-headers.ts`. The Content-Security-Policy lets the browser load things only from this site, plus Supabase Storage for admin uploads. **If you add an embed, analytics or anything else that the browser loads from another host, add that host there**, or it will be blocked.
 
 ### Uploads
 
@@ -231,7 +239,57 @@ The schema lives in [lib/db/schema.ts](lib/db/schema.ts) and its SQL migrations 
 
 ### Changing the schema
 
-Edit `lib/db/schema.ts`, run `npm run db:generate`, commit the new file in `drizzle/`, and run `npm run db:migrate` against the database.
+Edit `lib/db/schema.ts`, run `npm run db:generate`, commit the new file in `drizzle/`, and run `npm run db:migrate` against the database **before** deploying code that needs it.
+
+## Backups
+
+**What Supabase does.** On the Free plan, Supabase doesn't promise any backups and recommends exporting your own. The Pro plan keeps daily backups for 7 days, Team for 14, and point-in-time recovery is a paid add-on. None of them include files in Storage (member photos and uploaded PDFs), and deleting the project deletes its backups too. See [Supabase's backup docs](https://supabase.com/docs/guides/platform/backups). So the site keeps its own copy elsewhere.
+
+**What this repo does.** The [Backup workflow](.github/workflows/backup.yml) runs every night at about 02:10 IST. It saves the batches, members, roles, sessions, meetings, indicator values and activity log, and the uploaded files if the Storage secrets are set. The result is one encrypted file, kept for 90 days as an artifact of the workflow run. Admin accounts are left out, so a backup never holds password hashes.
+
+### Turning it on
+
+Add these under the GitHub repository's **Settings > Secrets and variables > Actions**. Until the first two exist, the workflow only shows a warning.
+
+| Secret | Value |
+| --- | --- |
+| `BACKUP_DATABASE_URL` | Supabase **Session pooler** URI, port 5432, with the password filled in. The transaction pooler (6543) doesn't work with `pg_dump`, and GitHub can't reach the direct URI without Supabase's IPv4 add-on |
+| `BACKUP_PASSPHRASE` | Output of `openssl rand -base64 32`. **Also keep it in a password manager**: without it, no backup can be opened, by anyone |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Optional, the same values as on Vercel. Needed to include photos and PDFs |
+
+Then open **Actions > Backup > Run workflow** once and check that it is green and lists the row counts.
+
+This repository is public, so anyone signed in to GitHub can download the artifact. That is why it is encrypted and the passphrase must be long and random. GitHub also turns off scheduled workflows after 60 days without a commit in a public repository and emails about it; press **Enable workflow** on the same page to turn it back on.
+
+### Backing up by hand
+
+Do this before a risky change. It needs `gpg` and Postgres 17 client tools (on Windows, use Git Bash or WSL):
+
+```bash
+BACKUP_DATABASE_URL='...' BACKUP_PASSPHRASE='...' scripts/backup.sh   # writes to backups/, which git ignores
+```
+
+### Restoring
+
+1. Download `smpc-backup` from the newest green run under **Actions > Backup** and unzip it to get the `.tar.gz.gpg` file.
+2. Decide where to restore:
+   - **The project is gone or broken:** create a new Supabase project, put its URI in `.env.local` and run `npm run db:migrate`. Skip `db:seed`.
+   - **Data in the live project was damaged:** first [back up its current state by hand](#backing-up-by-hand), so nothing entered since is lost. Restoring replaces everything in the tables listed above.
+3. Restore. It either finishes completely or changes nothing:
+
+   ```bash
+   export RESTORE_DATABASE_URL='<session pooler URI, port 5432>' BACKUP_PASSPHRASE='...'
+   export SUPABASE_URL='...' SUPABASE_SECRET_KEY='...'      # only to put photos and PDFs back
+   scripts/restore.sh smpc-....tar.gz.gpg                   # into an empty, migrated database
+   scripts/restore.sh smpc-....tar.gz.gpg --replace         # over existing data
+   ```
+
+4. In a new project, create the admin account again with `ADMIN_ID=... ADMIN_PASSWORD=... npm run admin:password`, and update `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_SECRET_KEY` on Vercel, then redeploy.
+5. Check the home page, `/committee` and `/admin/activity`.
+
+To undo a single edit you don't need a backup: **Admin > Activity** shows the old values. Try a restore into a local database once a term, so you know it works before you need it.
+
+A new table must be added to the lists in `scripts/backup.sh` and `scripts/restore.sh`; a test fails until it is.
 
 ## Environment variables
 

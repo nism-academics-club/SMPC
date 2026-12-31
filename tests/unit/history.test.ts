@@ -59,10 +59,10 @@ describe("history without a database", () => {
     await expect(recordFetched("repo-rate", { value: "6.00", asOf: "x", note: "x" })).rejects.toBeInstanceOf(
       DatabaseNotConfiguredError,
     );
-    await expect(appendManual("cpi", { value: "1", asOf: "x", note: "x" })).rejects.toBeInstanceOf(
+    await expect(appendManual("cpi", { value: "1", asOf: "x", note: "x" }, "x")).rejects.toBeInstanceOf(
       DatabaseNotConfiguredError,
     );
-    await expect(deleteEntry("cpi", 1)).rejects.toBeInstanceOf(DatabaseNotConfiguredError);
+    await expect(deleteEntry("cpi", 1, "x")).rejects.toBeInstanceOf(DatabaseNotConfiguredError);
   });
 });
 

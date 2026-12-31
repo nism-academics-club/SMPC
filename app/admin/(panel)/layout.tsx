@@ -7,6 +7,7 @@ const links = [
   { href: "/admin/committee", label: "Committee" },
   { href: "/admin/indicators", label: "Indicators" },
   { href: "/admin/meetings", label: "Meetings" },
+  { href: "/admin/activity", label: "Activity" },
   { href: "/admin/account", label: "Account" },
 ];
 

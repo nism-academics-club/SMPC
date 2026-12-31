@@ -1,4 +1,5 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, ne } from "drizzle-orm";
+import { diff, recordAudit } from "./audit";
 import { getDb, withBuildFallback, type Db } from "./db";
 import { batches, members, policySessions, roleAssignments, roleChanges } from "./db/schema";
 import { UserError } from "./errors";
@@ -6,7 +7,7 @@ import { DatabaseNotConfiguredError } from "./history";
 import { foundingBatch, foundingMembers, type Member } from "./members";
 import type { MemberVote } from "./meetings";
 import { batchRoleKeys, getRole, NEW_BATCH_ROLE_KEYS, type RoleKey } from "./roles";
-import { compareSessions, type PolicySession } from "./sessions";
+import { compareSessions, sessionLabel, type PolicySession } from "./sessions";
 
 type RoleText = Pick<Member, "roleKey" | "role" | "rbiEquivalent" | "focus" | "bio">;
 
@@ -221,6 +222,12 @@ export async function createBatch(
       .returning({ id: members.id, position: members.position });
     const roles = rows.map((r) => ({ memberId: r.id, roleKey: input.members[r.position - 1]!.roleKey }));
     await insertRoleChange(tx, batch!.id, input.session, roles, changedBy, "Batch created");
+    await recordAudit(tx, {
+      actor: changedBy,
+      action: "batch.create",
+      summary: `Added the batch "${input.label}" and made it current`,
+      changes: input.members.map((m) => ({ field: roleText(m.roleKey).role, to: m.name })),
+    });
     return batch!.id;
   });
 }
@@ -250,36 +257,69 @@ export async function changeRoles(
   if (saved && input.roles.every((r) => saved.roles[r.memberId]?.roleKey === r.roleKey)) {
     throw new UserError("These roles are already saved for this session.");
   }
-  await db.transaction((tx) => insertRoleChange(tx, input.batchId, input.session, input.roles, changedBy, input.note));
+  const roleOf = new Map<number, string>(input.roles.map((r) => [r.memberId, roleText(r.roleKey).role]));
+  await db.transaction(async (tx) => {
+    await insertRoleChange(tx, input.batchId, input.session, input.roles, changedBy, input.note);
+    await recordAudit(tx, {
+      actor: changedBy,
+      action: "roles.change",
+      summary: `Changed roles in "${batch.label}" for the ${sessionLabel(input.session)}`,
+      // Against the session's own roles when correcting it, else the current ones.
+      changes: batch.members
+        .map((m) => ({ field: m.name, from: saved?.roles[m.id]?.role ?? m.role, to: roleOf.get(m.id) }))
+        .filter((c) => c.from !== c.to),
+    });
+  });
 }
 
-export async function renameBatch(batchId: number, label: string): Promise<void> {
-  const db = requireDb();
-  const [taken] = await db
-    .select({ id: batches.id })
-    .from(batches)
-    .where(and(eq(batches.label, label), sql`${batches.id} <> ${batchId}`));
-  if (taken) throw new UserError("Another batch already has this name.");
-  await db.update(batches).set({ label }).where(eq(batches.id, batchId));
+export async function renameBatch(batchId: number, label: string, actor: string): Promise<void> {
+  await requireDb().transaction(async (tx) => {
+    const [taken] = await tx
+      .select({ id: batches.id })
+      .from(batches)
+      .where(and(eq(batches.label, label), ne(batches.id, batchId)));
+    if (taken) throw new UserError("Another batch already has this name.");
+    const [before] = await tx.select().from(batches).where(eq(batches.id, batchId)).for("update");
+    if (!before) throw new UserError("That batch no longer exists.");
+    await tx.update(batches).set({ label }).where(eq(batches.id, batchId));
+    await recordAudit(tx, {
+      actor,
+      action: "batch.rename",
+      summary: `Renamed the batch "${before.label}"`,
+      changes: diff({ label: before.label }, { label }),
+    });
+  });
 }
 
 /** Shows another batch as the current committee, e.g. to undo a premature switch. */
-export async function makeBatchCurrent(batchId: number): Promise<void> {
+export async function makeBatchCurrent(batchId: number, actor: string): Promise<void> {
   await requireDb().transaction(async (tx) => {
-    await tx.update(batches).set({ isCurrent: false }).where(eq(batches.isCurrent, true));
-    const rows = await tx.update(batches).set({ isCurrent: true }).where(eq(batches.id, batchId)).returning({ id: batches.id });
-    if (rows.length === 0) throw new UserError("That batch no longer exists.");
+    const [before] = await tx
+      .update(batches)
+      .set({ isCurrent: false })
+      .where(eq(batches.isCurrent, true))
+      .returning({ label: batches.label });
+    const [after] = await tx.update(batches).set({ isCurrent: true }).where(eq(batches.id, batchId)).returning({ label: batches.label });
+    if (!after) throw new UserError("That batch no longer exists.");
+    await recordAudit(tx, {
+      actor,
+      action: "batch.make-current",
+      summary: `Made "${after.label}" the current batch`,
+      changes: diff({ current: before?.label }, { current: after.label }),
+    });
   });
 }
 
 export async function updateMember(
   memberId: number,
   input: Pick<Member, "name" | "photo" | "message" | "linkedin">,
+  actor: string,
 ): Promise<void> {
-  const rows = await requireDb()
-    .update(members)
-    .set({ name: input.name, photo: input.photo, message: input.message || null, linkedin: input.linkedin || null })
-    .where(eq(members.id, memberId))
-    .returning({ id: members.id });
-  if (rows.length === 0) throw new UserError("That member no longer exists.");
+  const values = { name: input.name, photo: input.photo, message: input.message || null, linkedin: input.linkedin || null };
+  await requireDb().transaction(async (tx) => {
+    const [before] = await tx.select().from(members).where(eq(members.id, memberId)).for("update");
+    if (!before) throw new UserError("That member no longer exists.");
+    await tx.update(members).set(values).where(eq(members.id, memberId));
+    await recordAudit(tx, { actor, action: "member.update", summary: `Edited ${before.name}`, changes: diff(before, values) });
+  });
 }

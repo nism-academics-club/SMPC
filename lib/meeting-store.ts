@@ -1,4 +1,5 @@
 import { and, asc, eq, sql } from "drizzle-orm";
+import { diff, recordAudit } from "./audit";
 import { getDb, withBuildFallback, type Db } from "./db";
 import { meetingsTable, type MeetingRow } from "./db/schema";
 import { UserError } from "./errors";
@@ -70,29 +71,38 @@ export async function getMeetings(): Promise<Meeting[]> {
   );
 }
 
-export async function createMeeting(m: Meeting): Promise<void> {
-  const rows = await requireDb()
-    .insert(meetingsTable)
-    .values(toMeetingValues(m))
-    .onConflictDoNothing()
-    .returning({ number: meetingsTable.number });
-  if (rows.length === 0) throw new UserError(`Review No. ${m.number} already exists. Edit it instead.`);
+export async function createMeeting(m: Meeting, actor: string): Promise<void> {
+  const values = toMeetingValues(m);
+  await requireDb().transaction(async (tx) => {
+    const rows = await tx.insert(meetingsTable).values(values).onConflictDoNothing().returning({ number: meetingsTable.number });
+    if (rows.length === 0) throw new UserError(`Review No. ${m.number} already exists. Edit it instead.`);
+    await recordAudit(tx, { actor, action: "meeting.create", summary: `Added Review No. ${m.number}`, changes: diff({}, values) });
+  });
 }
 
-export async function updateMeeting(m: Meeting): Promise<void> {
-  const rows = await requireDb()
-    .update(meetingsTable)
-    .set({ ...toMeetingValues(m), updatedAt: sql`now()` })
-    .where(eq(meetingsTable.number, m.number))
-    .returning({ number: meetingsTable.number });
-  if (rows.length === 0) throw new UserError("That meeting no longer exists.");
+export async function updateMeeting(m: Meeting, actor: string): Promise<void> {
+  const values = toMeetingValues(m);
+  await requireDb().transaction(async (tx) => {
+    const [before] = await tx.select().from(meetingsTable).where(eq(meetingsTable.number, m.number)).for("update");
+    if (!before) throw new UserError("That meeting no longer exists.");
+    await tx.update(meetingsTable).set({ ...values, updatedAt: sql`now()` }).where(eq(meetingsTable.number, m.number));
+    await recordAudit(tx, { actor, action: "meeting.update", summary: `Edited Review No. ${m.number}`, changes: diff(before, values) });
+  });
 }
 
 /** Removes a scheduled meeting. Completed records can't be deleted. */
-export async function deleteUpcomingMeeting(number: number): Promise<void> {
-  const rows = await requireDb()
-    .delete(meetingsTable)
-    .where(and(eq(meetingsTable.number, number), eq(meetingsTable.status, "upcoming")))
-    .returning({ number: meetingsTable.number });
-  if (rows.length === 0) throw new UserError("Only upcoming meetings can be deleted.");
+export async function deleteUpcomingMeeting(number: number, actor: string): Promise<void> {
+  await requireDb().transaction(async (tx) => {
+    const [gone] = await tx
+      .delete(meetingsTable)
+      .where(and(eq(meetingsTable.number, number), eq(meetingsTable.status, "upcoming")))
+      .returning();
+    if (!gone) throw new UserError("Only upcoming meetings can be deleted.");
+    await recordAudit(tx, {
+      actor,
+      action: "meeting.delete",
+      summary: `Deleted the upcoming Review No. ${number}`,
+      changes: diff(toMeetingValues(toMeeting(gone)), {}),
+    });
+  });
 }

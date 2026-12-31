@@ -3,7 +3,7 @@
  * database. Skipped unless TEST_DATABASE_URL is set. Everything it creates is
  * named "__vitest__" and removed again, and the current batch is restored.
  */
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, like, or } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { NEW_BATCH_ROLE_KEYS, type RoleKey } from "@/lib/roles";
 
@@ -34,8 +34,12 @@ describe.skipIf(!url)("admin data against Postgres", async () => {
     await db.delete(schema.policySessions).where(eq(schema.policySessions.year, 2099));
     await db.delete(schema.meetingsTable).where(eq(schema.meetingsTable.number, MEETING));
     await db.delete(schema.adminUsers).where(eq(schema.adminUsers.loginId, T));
-    await db.delete(schema.adminLoginAttempts).where(eq(schema.adminLoginAttempts.ip, T));
+    await db.delete(schema.adminLoginAttempts).where(like(schema.adminLoginAttempts.ip, `${T}%`));
+    await db.delete(schema.adminAuditLog).where(or(eq(schema.adminAuditLog.actor, T), like(schema.adminAuditLog.ip, `${T}%`)));
   }
+
+  const logOf = async (action: string) =>
+    (await db.select().from(schema.adminAuditLog).where(and(eq(schema.adminAuditLog.actor, T), eq(schema.adminAuditLog.action, action))));
 
   beforeAll(async () => {
     await clean();
@@ -44,7 +48,7 @@ describe.skipIf(!url)("admin data against Postgres", async () => {
   afterEach(() => vi.unstubAllEnvs());
   afterAll(async () => {
     await clean();
-    if (previousCurrent) await committee.makeBatchCurrent(previousCurrent);
+    if (previousCurrent) await committee.makeBatchCurrent(previousCurrent, T);
     await db.$client.end();
     delete (globalThis as { __smpcDb?: unknown }).__smpcDb;
   });
@@ -116,11 +120,11 @@ describe.skipIf(!url)("admin data against Postgres", async () => {
 
   it("creates, updates and guards meetings", async () => {
     const m = { number: MEETING, date: "Someday", status: "upcoming" as const };
-    await store.createMeeting(m);
-    await expect(store.createMeeting(m)).rejects.toThrow("already exists");
-    await store.updateMeeting({ ...m, status: "completed", decision: "HOLD", rate: "5.50%", documentUrl: "/documents/x.pdf" });
+    await store.createMeeting(m, T);
+    await expect(store.createMeeting(m, T)).rejects.toThrow("already exists");
+    await store.updateMeeting({ ...m, status: "completed", decision: "HOLD", rate: "5.50%", documentUrl: "/documents/x.pdf" }, T);
     expect((await store.getMeetings()).at(-1)).toMatchObject({ number: MEETING, decision: "HOLD", documentUrl: "/documents/x.pdf" });
-    await expect(store.deleteUpcomingMeeting(MEETING)).rejects.toThrow("Only upcoming");
+    await expect(store.deleteUpcomingMeeting(MEETING, T)).rejects.toThrow("Only upcoming");
   });
 
   it("signs in, finds and ends sessions, and changes the password", async () => {
@@ -145,6 +149,85 @@ describe.skipIf(!url)("admin data against Postgres", async () => {
     const c = await auth.signIn(T, "another-long-password", T);
     await auth.endSession(c.token);
     expect(await auth.findSession(c.token)).toBeNull();
+  });
+
+  it("records each change with its author and the values before and after", async () => {
+    const id = await committee.createBatch({ label: `${T}Log`, session: { year: 2099, month: 2 }, members: people("l") }, T);
+    const load = async () => (await committee.getBatches()).find((b) => b.id === id)!;
+    const [first] = (await load()).members;
+    await committee.updateMember(first!.id, { name: "l1", photo: first!.photo, message: "Hello" }, T);
+    expect((await logOf("member.update")).at(-1)).toMatchObject({ summary: "Edited l1", changes: [{ field: "message", to: "Hello" }] });
+    await committee.renameBatch(id, `${T}Log2`, T);
+    expect((await logOf("batch.rename")).at(-1)!.changes).toEqual([{ field: "label", from: `${T}Log`, to: `${T}Log2` }]);
+
+    const keys = [NEW_BATCH_ROLE_KEYS[1]!, NEW_BATCH_ROLE_KEYS[0]!, ...NEW_BATCH_ROLE_KEYS.slice(2)];
+    const roles = (await load()).members.map((m, i) => ({ memberId: m.id, roleKey: keys[i]! }));
+    await committee.changeRoles({ batchId: id, session: { year: 2099, month: 4 }, roles }, T);
+    expect((await logOf("roles.change")).at(-1)!.changes).toEqual([
+      { field: "l1", from: "Governor & Chairperson", to: "Deputy Governor: Monetary Policy" },
+      { field: "l2", from: "Deputy Governor: Monetary Policy", to: "Governor & Chairperson" },
+    ]);
+
+    // A refused change leaves no trace, and neither half is saved without the other.
+    const before = (await logOf("batch.make-current")).length;
+    await expect(committee.makeBatchCurrent(-1, T)).rejects.toThrow("no longer exists");
+    expect(await logOf("batch.make-current")).toHaveLength(before);
+    expect((await load()).isCurrent).toBe(true);
+
+    const m = { number: MEETING, date: "Someday", status: "upcoming" as const };
+    await db.delete(schema.meetingsTable).where(eq(schema.meetingsTable.number, MEETING));
+    await store.createMeeting(m, T);
+    await store.updateMeeting({ ...m, date: "Later", dataPoints: [{ label: "CPI", value: "5" }] }, T);
+    expect((await logOf("meeting.update")).at(-1)!.changes).toEqual([
+      { field: "date", from: "Someday", to: "Later" },
+      { field: "dataPoints", to: [{ label: "CPI", value: "5" }] },
+    ]);
+    await store.deleteUpcomingMeeting(MEETING, T);
+    expect((await logOf("meeting.delete")).at(-1)!.changes).toContainEqual({ field: "date", from: "Later" });
+  });
+
+  it("logs sign-ins without the password or an unknown ID", async () => {
+    await auth.setPassword(T, PASSWORD);
+    await expect(auth.signIn(T, "secret-wrong-guess", T)).rejects.toThrow("Wrong");
+    await expect(auth.signIn("typed-my-password-here", "x", T)).rejects.toThrow("Wrong");
+    await auth.signIn(T, PASSWORD, T);
+    const rows = await db.select().from(schema.adminAuditLog).where(eq(schema.adminAuditLog.ip, T));
+    expect(rows.slice(-3).map((r) => [r.actor, r.action])).toEqual([[T, "login.failure"], ["unknown", "login.failure"], [T, "login.success"]]);
+    const everything = JSON.stringify([rows, await db.select().from(schema.adminLoginAttempts)]);
+    for (const secret of ["secret-wrong-guess", "typed-my-password-here", PASSWORD]) expect(everything).not.toContain(secret);
+  });
+
+  it("locks an admin ID after ten failures from different addresses, except where the admin signs in", async () => {
+    await auth.setPassword(T, PASSWORD);
+    await auth.signIn(T, PASSWORD, `${T}home`);
+    for (let i = 0; i < 10; i++) await expect(auth.signIn(T, "wrong", `${T}${i}`)).rejects.toThrow("Wrong");
+    await expect(auth.signIn(` ${T.toUpperCase()}`, PASSWORD, `${T}new`)).rejects.toThrow("Too many attempts. Try again in 15 minutes.");
+    await auth.signIn(T, PASSWORD, `${T}home`);
+    // Signing in clears the count.
+    await auth.signIn(T, PASSWORD, `${T}new`);
+  });
+
+  it("waits an hour after ten failures from one address, and lets go afterwards", async () => {
+    await auth.setPassword(T, PASSWORD);
+    const attempts = eq(schema.adminLoginAttempts.ip, T);
+    const age = (minutes: number) => db.update(schema.adminLoginAttempts).set({ createdAt: new Date(Date.now() - minutes * 60_000) }).where(attempts);
+    await db.delete(schema.adminLoginAttempts).where(attempts);
+    await db.insert(schema.adminLoginAttempts).values(Array.from({ length: 10 }, () => ({ ip: T })));
+    await expect(auth.signIn(T, PASSWORD, T)).rejects.toThrow("Try again in 60 minutes.");
+    await age(20);
+    await expect(auth.signIn(T, PASSWORD, T)).rejects.toThrow("Too many attempts");
+    await age(61);
+    await auth.signIn(T, PASSWORD, T);
+    expect(await db.select().from(schema.adminLoginAttempts).where(attempts)).toHaveLength(0);
+  });
+
+  it("counts parallel guesses one by one", async () => {
+    await auth.setPassword(T, PASSWORD);
+    const tries = await Promise.allSettled(Array.from({ length: 12 }, () => auth.signIn(T, "wrong", T)));
+    const messages = tries.map((t) => (t.status === "rejected" ? String(t.reason.message) : "signed in"));
+    expect(messages.filter((m) => m.startsWith("Wrong"))).toHaveLength(5);
+    expect(messages.filter((m) => m.startsWith("Too many"))).toHaveLength(7);
+    await db.delete(schema.adminLoginAttempts).where(eq(schema.adminLoginAttempts.ip, T));
   });
 
   it("blocks further attempts after five, even with the right password", async () => {
