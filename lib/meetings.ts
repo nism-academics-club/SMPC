@@ -259,7 +259,7 @@ export const seedMeetings: Meeting[] = [
     next: "SMPC Review No. 4 scheduled for October 2026. The RBI's next MPC meets 5 to 7 October 2026.",
     documentUrl: "/documents/SMPC_MPC_Statement_August_2026.pdf",
     rbiMatched: true,
-    rbiDecisionUrl: "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63287",
+    rbiDecisionUrl: "https://www.rbi.org.in/press-releases/monetary-policy-statement-2026-27-resolution-monetary-policy-committee-august-3-5-2026-63287",
     rbiMatchNote:
       "Matched again: on 5 August 2026 the actual RBI Monetary Policy Committee held the policy repo rate at 5.25% and retained its neutral stance, exactly as the SMPC resolved a day earlier — the committee's third consecutive correct call. The RBI's vote was unanimous where the SMPC split 4-1, with the dissent arguing for a pre-emptive 25 bps hike.",
   },

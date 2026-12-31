@@ -44,6 +44,11 @@ describe("automatic indicators", () => {
     expect(s).toMatchObject({ source: "manual", warning: "Not refreshed for 4 days" });
   });
 
+  it("counts a check that found nothing new to publish as a success", () => {
+    const quiet: RefreshResult = { id: "kharif-sowing", status: "unchanged" };
+    expect(status("kharif-sowing", entry(24 * 90, "manual"), [run(2, [quiet])])).toMatchObject({ lastFetch: { ok: true }, warning: undefined });
+  });
+
   it("uses the entry's own time when no run is recorded", () => {
     expect(status("usd-inr", entry(5, "auto"))).toMatchObject({ lastFetch: undefined, warning: undefined });
     expect(status("usd-inr", entry(5, "manual")).warning).toBe("No successful automatic fetch on record");
@@ -52,16 +57,9 @@ describe("automatic indicators", () => {
 
 describe("manual indicators", () => {
   it("warns by publishing cadence", () => {
-    expect(status("core-cpi", entry(24 * 40, "manual")).warning).toBeUndefined();
-    expect(status("core-cpi", entry(24 * 50, "manual")).warning).toBe("No new value for 50 days");
-    expect(status("monsoon", entry(24 * 400, "manual")).warning).toBeUndefined();
-    expect(status("core-cpi").warning).toBe("No value logged yet");
-  });
-
-  it("expects Kharif sowing values only in season", () => {
-    const old = { latest: { ...entry(0, "manual").latest, fetchedAt: "2026-06-01T00:00:00Z" } };
-    expect(status("kharif-sowing", old, [], new Date("2026-07-15T00:00:00Z")).warning).toBe("No new value for 44 days");
-    expect(status("kharif-sowing", old).warning).toBeUndefined();
+    expect(status("corporate-profit", entry(24 * 100, "manual")).warning).toBeUndefined();
+    expect(status("corporate-profit", entry(24 * 130, "manual")).warning).toBe("No new value for 130 days");
+    expect(status("corporate-profit").warning).toBe("No value logged yet");
   });
 });
 

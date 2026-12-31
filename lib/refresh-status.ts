@@ -9,7 +9,7 @@ const DAY_MS = 24 * HOUR_MS;
 /** Automatic cards are checked twice a day, so this means at least two missed or failed checks. */
 export const AUTO_STALE_HOURS = 36;
 
-/** A run with no end after this long was cut off; the server stops one after 60 seconds. */
+/** A run with no end after this long was cut off; the server stops one after 3 minutes. */
 const RUN_LIMIT_MS = 5 * 60_000;
 
 /**
@@ -26,9 +26,6 @@ const MANUAL_STALE_DAYS: Record<Frequency, number | null> = {
   quarterly: 120,
   "as-released": null,
 };
-
-/** Cards whose source only publishes in some months (first and last, 1-12). */
-const SEASONS: Record<string, [number, number]> = { "kharif-sowing": [6, 9] };
 
 export type LastFetch = { at: string; ok: boolean; error?: string };
 
@@ -53,9 +50,6 @@ function autoWarning(lastSuccess: Date | undefined, now: Date): string | undefin
 
 function manualWarning(indicator: Indicator, updatedAt: string | undefined, now: Date): string | undefined {
   if (!updatedAt) return "No value logged yet";
-  const season = SEASONS[indicator.id];
-  const month = now.getUTCMonth() + 1;
-  if (season && (month < season[0] || month > season[1])) return undefined;
   const limit = MANUAL_STALE_DAYS[indicator.frequency];
   const days = (now.getTime() - Date.parse(updatedAt)) / DAY_MS;
   return limit !== null && days > limit ? `No new value for ${Math.floor(days)} days` : undefined;

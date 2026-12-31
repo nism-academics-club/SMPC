@@ -12,8 +12,17 @@ vi.mock("@/lib/indicators", () => ({
     { id: "__vitest__us10y", fetcher: "fred-DGS10" },
     { id: "__vitest__repo", fetcher: "rbi-repo-rate" },
     { id: "__vitest__manual" },
+    { id: "__vitest__kharif", fetcher: "pib-kharif-area" },
+    { id: "__vitest__spread", fetcher: "computed-term-spread" },
   ],
 }));
+
+// Refreshes in December, when no sowing report is due. The computed card uses the throwaway cards.
+vi.mock("@/lib/pib-releases", () => ({ fetchKharifArea: async () => null, fetchMonsoonForecast: async () => null, fetchTradeDeficit: async () => null }));
+vi.mock("@/lib/computed-indicators", async (original) => {
+  const real = await original<typeof import("@/lib/computed-indicators")>();
+  return { ...real, compute: (_tag: unknown, latest: (id: string) => { value: string } | undefined) => ({ value: `from ${latest("__vitest__usd")?.value}`, asOf: "x", note: "n" }) };
+});
 
 const url = process.env.TEST_DATABASE_URL;
 const T = "__vitest__";
@@ -26,7 +35,7 @@ describe.skipIf(!url)("refresh runs against Postgres", async () => {
 
   async function clear() {
     await db.delete(schema.refreshRuns).where(eq(schema.refreshRuns.startedBy, T));
-    await db.delete(schema.indicatorEntries).where(inArray(schema.indicatorEntries.indicatorId, [`${T}usd`, `${T}us10y`, `${T}repo`]));
+    await db.delete(schema.indicatorEntries).where(inArray(schema.indicatorEntries.indicatorId, ["usd", "us10y", "repo", "kharif", "spread"].map((id) => T + id)));
   }
 
   beforeEach(async () => {
@@ -48,12 +57,17 @@ describe.skipIf(!url)("refresh runs against Postgres", async () => {
     delete (globalThis as { __smpcDb?: unknown }).__smpcDb;
   });
 
-  it("records each source's result and error", async () => {
+  // Failing sources are retried after 1 and 4 seconds.
+  vi.setConfig({ testTimeout: 20_000 });
+
+  it("records each source's result, attempts and error, then the computed cards", async () => {
     const results = await runRefresh("admin", T);
     expect(results).toEqual([
-      { id: `${T}usd`, status: "changed", value: "91.23", prev: undefined },
-      { id: `${T}us10y`, status: "fetch-failed", error: "FRED answered HTTP 503." },
-      { id: `${T}repo`, status: "fetch-failed", error: "fetch failed: connect ETIMEDOUT" },
+      { id: `${T}usd`, status: "changed", value: "91.23", prev: undefined, attempts: 1 },
+      { id: `${T}us10y`, status: "fetch-failed", error: "FRED answered HTTP 503", attempts: 3 },
+      { id: `${T}repo`, status: "fetch-failed", error: "fetch failed: connect ETIMEDOUT", attempts: 3 },
+      { id: `${T}kharif`, status: "unchanged", attempts: 0 },
+      { id: `${T}spread`, status: "changed", value: "from 91.23", prev: undefined },
     ]);
     const run = (await getRecentRuns(5)).find((r) => r.startedBy === T)!;
     expect(run.trigger).toBe("admin");

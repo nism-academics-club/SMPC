@@ -1,11 +1,17 @@
 import { desc, eq } from "drizzle-orm";
 import { getDb } from "./db";
 import { refreshRuns, type RefreshResult, type RefreshRunRow } from "./db/schema";
-import { runFetcher } from "./fetchers";
-import { DatabaseNotConfiguredError, recordFetched } from "./history";
-import { indicators, type FetcherTag } from "./indicators";
+import { compute, isComputed } from "./computed-indicators";
+import { runFetcher, type FetchResult } from "./fetchers";
+import { DatabaseNotConfiguredError, getLatestAll, recordFetched } from "./history";
+import { indicators } from "./indicators";
+import { SourceClient, SourceReader } from "./source-client";
 
-const FETCH_TIMEOUT_MS = 15_000;
+/**
+ * The longest one card may take, including waiting for its turn and retries.
+ * Leaves room in the routes' `maxDuration` for saving and the computed cards.
+ */
+const FETCH_TIMEOUT_MS = 120_000;
 const MAX_ERROR_LENGTH = 300;
 
 export type RefreshTrigger = RefreshRunRow["trigger"];
@@ -28,22 +34,45 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   return Promise.race([p, timeout]).finally(() => clearTimeout(timer));
 }
 
-async function refreshOne(id: string, fetcher: FetcherTag): Promise<RefreshResult> {
+/** Never throws, so one failing source can't stop the others. `attempts` is read once `read` has ended. */
+async function refreshOne(id: string, read: () => Promise<FetchResult | null>, attempts?: () => number): Promise<RefreshResult> {
   let result;
+  const tried = () => (attempts ? { attempts: attempts() } : {});
   try {
-    result = await withTimeout(runFetcher(fetcher), FETCH_TIMEOUT_MS);
-    if (!result) throw new Error("The source gave no usable value.");
+    result = await withTimeout(read(), FETCH_TIMEOUT_MS);
   } catch (e) {
     console.error("[refresh] fetch failed for", id, e);
-    return { id, status: "fetch-failed", error: errorText(e) };
+    return { id, status: "fetch-failed", error: errorText(e), ...tried() };
   }
+  if (!result) return { id, status: "unchanged", ...tried() };
   try {
     const { changed, prev } = await recordFetched(id, result);
-    return { id, status: changed ? "changed" : "unchanged", value: result.value, prev };
+    return { id, status: changed ? "changed" : "unchanged", value: result.value, prev, ...tried() };
   } catch (e) {
     console.error("[refresh] write failed for", id, e);
-    return { id, status: "write-error", value: result.value, error: "The value was fetched but could not be saved." };
+    return { id, status: "write-error", value: result.value, error: "The value was fetched but could not be saved.", ...tried() };
   }
+}
+
+/** Fetches every automatic card, then works out the computed ones from what is saved by then. */
+async function refreshAll(): Promise<RefreshResult[]> {
+  const client = new SourceClient();
+  const fetched = indicators.flatMap(({ id, fetcher }) => {
+    if (!fetcher || isComputed(fetcher)) return [];
+    const http = new SourceReader(client);
+    return [refreshOne(id, () => runFetcher(fetcher, http), () => http.attempts)];
+  });
+  const results = await Promise.all(fetched);
+
+  const latest = getLatestAll();
+  // Each computed card awaits `latest` itself and reports the failure.
+  latest.catch(() => {});
+  const computed = indicators.flatMap(({ id, fetcher }) =>
+    fetcher && isComputed(fetcher)
+      ? [refreshOne(id, async () => { const values = await latest; return compute(fetcher, (from) => values.get(from)?.latest); })]
+      : [],
+  );
+  return [...results, ...(await Promise.all(computed))];
 }
 
 /** Keeps the run log from ever stopping the refresh itself. */
@@ -71,9 +100,7 @@ export async function runRefresh(trigger: RefreshTrigger, startedBy?: string): P
       .returning({ id: refreshRuns.id });
     return row;
   });
-  const results = await Promise.all(
-    indicators.flatMap((i) => (i.fetcher ? [refreshOne(i.id, i.fetcher)] : [])),
-  );
+  const results = await refreshAll();
   if (run) {
     await logRun(() => db.update(refreshRuns).set({ finishedAt: new Date(), results }).where(eq(refreshRuns.id, run.id)));
   }

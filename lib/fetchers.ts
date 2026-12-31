@@ -1,5 +1,7 @@
 import type { FetcherTag } from "./indicators";
 import { officialFetchers } from "./official-fetchers";
+import { SourceReader } from "./source-client";
+import { fixed, inRange } from "./source-parsing";
 
 export type FetchResult = {
   value: string;
@@ -13,112 +15,72 @@ export type FetchResult = {
 
 /**
  * Runs one fetcher. Throws when the source can't be read; the message is shown
- * on /admin/refresh, so keep it readable and free of keys.
+ * on /admin/refresh, so keep it readable and free of keys. Null means that the
+ * source has nothing to publish now. Computed cards are
+ * in lib/computed-indicators.ts.
  */
-export async function runFetcher(tag: FetcherTag): Promise<FetchResult> {
+export async function runFetcher(tag: FetcherTag, http = new SourceReader(), now = new Date()): Promise<FetchResult | null> {
   switch (tag) {
     case "frankfurter-usd-inr":
-      return fetchFrankfurter("USD", "INR");
+      return fetchUsdInr(http);
+    case "frankfurter-dxy":
+      return fetchDollarIndex(http);
     case "fred-DGS10":
-      return fetchFredLatest("DGS10", "10-Year US Treasury Constant Maturity yield.");
-    case "rbi-repo-rate":
-      return fetchRbiRepoRate();
+      return fetchFredLatest(http, "DGS10", "10-Year US Treasury Constant Maturity yield.");
+    case "fred-DFF":
+      return fetchFredLatest(http, "DFF", "Effective US federal funds rate, daily.");
+    case "fred-DCOILBRENTEU":
+      return fetchFredLatest(http, "DCOILBRENTEU", "Brent crude spot price (FOB Europe), US$ per barrel.");
     default:
-      return officialFetchers[tag]();
+      return officialFetchers[tag](http, now);
   }
 }
 
 // --- Frankfurter (ECB reference rates) -------------------------------------
 
-async function fetchFrankfurter(from: string, to: string): Promise<FetchResult> {
-  const res = await fetch(`https://api.frankfurter.app/latest?from=${from}&to=${to}`, {
-    cache: "no-store",
-  });
-  if (!res.ok) throw new Error(`Frankfurter answered HTTP ${res.status}.`);
-  const data = (await res.json()) as { date: string; rates: Record<string, number> };
-  const v = data.rates[to];
-  if (v == null) throw new Error(`Frankfurter returned no ${from}/${to} rate.`);
+async function ecbRates(http: SourceReader, from: string, to: string[]): Promise<{ date: string; rates: Record<string, number> }> {
+  const data = (await http.json("Frankfurter", `https://api.frankfurter.dev/v1/latest?from=${from}&to=${to.join(",")}`)) as {
+    date: string;
+    rates?: Record<string, number>;
+  };
+  const missing = to.find((c) => typeof data?.rates?.[c] !== "number");
+  if (missing) throw new Error(`Frankfurter returned no ${from}/${missing} rate`);
+  return { date: data.date, rates: data.rates! };
+}
+
+async function fetchUsdInr(http: SourceReader): Promise<FetchResult> {
+  const { date, rates } = await ecbRates(http, "USD", ["INR"]);
   return {
-    value: v.toFixed(2),
-    asOf: `ECB reference · ${data.date}`,
-    note: `${from}/${to} official ECB reference rate for ${data.date}.`,
+    value: rates.INR!.toFixed(2),
+    asOf: `ECB reference · ${date}`,
+    note: `USD/INR official ECB reference rate for ${date}.`,
+  };
+}
+
+/** ICE's published formula for the US Dollar Index: units of each currency per dollar, raised to its weight. */
+const DXY_CONSTANT = 50.14348112;
+const DXY_WEIGHTS: Record<string, number> = { EUR: 0.576, JPY: 0.136, GBP: 0.119, CAD: 0.091, SEK: 0.042, CHF: 0.036 };
+
+async function fetchDollarIndex(http: SourceReader): Promise<FetchResult> {
+  const { date, rates } = await ecbRates(http, "USD", Object.keys(DXY_WEIGHTS));
+  const index = Object.entries(DXY_WEIGHTS).reduce((product, [currency, weight]) => product * rates[currency]! ** weight, DXY_CONSTANT);
+  const value = fixed(inRange("US Dollar Index", index, 60, 180), 1);
+  return {
+    value,
+    asOf: `Computed from ECB rates · ${date}`,
+    note: `US Dollar Index of ${value}, computed with ICE's published formula from the ECB reference rates for ${date}. The traded index moves through the day, so it can differ slightly.`,
   };
 }
 
 // --- FRED (no API key — uses the public chart CSV endpoint) -----------------
 
-async function fetchFredLatest(seriesId: string, note: string): Promise<FetchResult> {
-  const res = await fetch(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${seriesId}`, {
-    cache: "no-store",
-  });
-  if (!res.ok) throw new Error(`FRED answered HTTP ${res.status}.`);
-  const csv = await res.text();
-  const last = lastNumericCsvRow(csv);
-  if (!last) throw new Error(`FRED returned no values for ${seriesId}.`);
+async function fetchFredLatest(http: SourceReader, seriesId: string, note: string): Promise<FetchResult> {
+  const last = lastNumericCsvRow(await http.text("FRED", `https://fred.stlouisfed.org/graph/fredgraph.csv?id=${seriesId}`));
+  if (!last) throw new Error(`FRED returned no values for ${seriesId}`);
   return {
     value: last.value.toFixed(2),
     asOf: `Official release · ${last.date}`,
     note: `${note} Data sourced from the official series publisher for ${seriesId}.`,
-  };
-}
-
-// --- RBI Homepage scraper (Policy Repo Rate widget) -------------------------
-
-// Plausible bounds for India's policy repo rate. Anything outside this range is
-// almost certainly a mis-parse (a date, a different rate, a stray number), so
-// we treat it as a failed fetch and fall back to the committed history.
-const REPO_RATE_MIN = 2;
-const REPO_RATE_MAX = 12;
-
-/**
- * Pull the Policy Repo Rate out of the RBI homepage HTML. Exported so it can be
- * unit-tested against saved snapshots of the page.
- *
- * The homepage "Current Rates" widget reads e.g. "Policy Repo Rate : 6.00%".
- * The match must be the first percentage after the label, with no other digits
- * or rate labels (SDF, MSF, Bank Rate, CRR, ...) in between, so a layout change
- * can't silently pick up a neighbouring rate.
- */
-export function parseRbiRepoRate(html: string): { value: string; asAt?: string } | null {
-  const text = html
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;|&#160;/g, " ")
-    .replace(/\s+/g, " ");
-
-  const m = text.match(/Policy\s+Repo\s+Rate\s*[:\-–]?\s*(\d{1,2}(?:\.\d{1,2})?)\s*%/i);
-  const raw = m?.[1];
-  if (!raw) return null;
-  const n = Number.parseFloat(raw);
-  if (!Number.isFinite(n) || n < REPO_RATE_MIN || n > REPO_RATE_MAX) return null;
-
-  // Repo rate moves in 25 bp steps; anything else is a mis-parse.
-  if (Math.round(n * 100) % 25 !== 0) return null;
-
-  const asAt = text.match(/as\s+(?:at|on)\s+([A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4})/i)?.[1]?.trim();
-  return { value: n.toFixed(2), asAt };
-}
-
-async function fetchRbiRepoRate(): Promise<FetchResult> {
-  const res = await fetch("https://www.rbi.org.in/", {
-    cache: "no-store",
-    headers: {
-      "User-Agent":
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-      "Accept-Language": "en-US,en;q=0.9",
-    },
-  });
-  if (!res.ok) throw new Error(`The RBI homepage answered HTTP ${res.status}.`);
-  const parsed = parseRbiRepoRate(await res.text());
-  if (!parsed) throw new Error("No plausible Policy Repo Rate found on the RBI homepage. Its layout may have changed.");
-  const date = parsed.asAt ?? new Date().toISOString().slice(0, 10);
-  return {
-    value: parsed.value,
-    asOf: `RBI homepage · ${date}`,
-    note:
-      "Official Policy Repo Rate from the RBI homepage 'Current Rates' section. The MPC reviews this rate bi-monthly under Section 45ZB of the RBI Act, 1934.",
   };
 }
 
