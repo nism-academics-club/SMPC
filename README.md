@@ -109,6 +109,7 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit and database tests in
 5. **Live Policy Board (Flashcards)**: macroeconomic indicators with category filters. Click a card for its full change log.
 6. **Meetings**: past and upcoming meetings. Each completed meeting has its own page at `/meetings/<number>` with the rationale, RBI comparison, data, votes, analysis and minutes, plus its own share image.
 7. **Framework**: the 9-step meeting agenda (Opening → Resolution), in `components/Framework.tsx`. Every presenting role has its own step, so update it when the roles change.
+8. **Newsletter**: an email sign-up form. See [Newsletter](#newsletter).
 
 ## Styling
 
@@ -126,6 +127,7 @@ Go to `/admin` on the site. It isn't linked from any page, listed in the sitemap
 | Indicators | Log a new value for any card, correct or delete a past entry. An override of an automatic card lasts until the next check finds a different value |
 | Refresh status | See when each indicator was last fetched or entered, whether the last automatic fetch worked and why not, and which values look out of date. **Run refresh now** checks the automatic sources at once |
 | Meetings | Add or edit a meeting, upload its minutes and other PDFs, record votes, data and the RBI comparison. Upcoming meetings can be deleted, completed ones can't |
+| Subscribers | See who signed up for the newsletter, export the list as CSV, unsubscribe or erase someone |
 | Account | Change your password, which signs out your other browsers |
 
 **Nothing about the committee is lost.** Adding a batch keeps the earlier ones, and each role change is saved as a new record tagged with its session, together with the role's text at that time. Members keep their display order whatever their roles. The public history is at `/committee`; a batch whose roles never changed shows a short note there instead of the roles table.
@@ -145,6 +147,28 @@ Sign-ins last 12 hours. After 5 failed attempts from one address, or 100 from al
 Vercel's disk is read-only and its functions accept at most 4.5 MB per request, so uploads go from the browser straight to a private Supabase Storage bucket (`smpc-uploads`, created by the migrations) through a one-time signed link. The site serves them at `/uploads/...`. Photos are shrunk in the browser first, which also removes hidden location data. The limit is 20 MB per file.
 
 Set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (Supabase **Project Settings > API Keys > Secret keys**). Without them, `npm run dev` saves uploads to `.uploads/`, and a production server turns uploads off.
+
+## Newsletter
+
+The site collects sign-ups but **doesn't send any email yet**. No email service is connected.
+
+- A sign-up is stored in `newsletter_subscribers` as *pending*: the address, a random link key, and the dates it signed up, was confirmed and left. Nothing else about the person is kept.
+- Each subscriber has a private page, `/newsletter/<token>`, with **Confirm** and **Unsubscribe** buttons. The CSV export has it as `manage_link`. Send it only to that person's own address, since anyone with the link can change the subscription.
+- The form has a hidden field that catches bots, and allows 30 sign-ups an hour from one network (a class can share one) and 300 in total. For that, `newsletter_attempts` holds a keyed hash of the network address that changes daily. Rows older than an hour are removed at the next sign-up.
+- To erase someone's data, use **Delete** under `/admin/subscribers`.
+
+### Connecting an email service later
+
+With Resend, for example (any provider works the same way):
+
+1. Verify the sending domain with the provider, and set its API key (`RESEND_API_KEY`) as a server-only environment variable.
+2. In `subscribe()` in [lib/newsletter.ts](lib/newsletter.ts), return the stored row when it is pending, and email `manageLink(row)` to it from `subscribeAction`. Keep the form's reply the same for every address, and limit how often one address is emailed.
+3. People who signed up before then are still pending. Email each of them their `manage_link` once.
+4. Send issues only to rows that are *confirmed*, never pending or unsubscribed, and put each person's own `manage_link` in every issue. For the one-click unsubscribe button in Gmail and others, add a `POST` route that calls `unsubscribeByToken()` and name it in the `List-Unsubscribe` and `List-Unsubscribe-Post` headers.
+
+## Share previews
+
+Links to the site show a title, description and image on WhatsApp, LinkedIn, X and similar. A new public page needs two things: `export const metadata = pageMetadata({ title, description, path })` from [lib/seo.ts](lib/seo.ts), and an `opengraph-image.tsx` beside it that calls `shareCard()`. Add it to [app/sitemap.ts](app/sitemap.ts) too. Previews need the site's real address, so set `NEXT_PUBLIC_SITE_URL` when it has a custom domain.
 
 ## Editing the content in code
 

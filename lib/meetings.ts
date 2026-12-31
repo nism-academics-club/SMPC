@@ -369,6 +369,12 @@ export function tallyVotes(votes: Pick<MemberVote, "vote">[]): { vote: string; s
   return { vote: sorted.join("-"), summary: sorted[0]! > sorted[1]! ? "Majority" : "Tied, Governor's casting vote" };
 }
 
+/** Page and share title, e.g. "Review No. 4, 5 October 2026: HIKE to 5.50%". */
+export function meetingTitle(m: Meeting): string {
+  const decision = m.decision ? `: ${m.decision} ${m.decision === "HOLD" ? "at" : "to"} ${m.rate}` : "";
+  return `Review No. ${m.number}, ${m.date}${decision}`;
+}
+
 /** One-line summary for page descriptions and share cards. */
 export function meetingSummary(m: Meeting): string {
   if (!m.decision) return `SMPC Review No. ${m.number}, ${m.date}: ${m.next ?? "scheduled"}.`;

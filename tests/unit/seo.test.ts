@@ -3,6 +3,7 @@ import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { siteUrl } from "@/lib/site";
 import { seedMeetings as meetings } from "@/lib/meetings";
+import { isoDate, meetingLd } from "@/lib/seo";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -37,5 +38,21 @@ describe("sitemap and robots", () => {
     const r = robots();
     expect(r.rules).toMatchObject({ disallow: "/api/" });
     expect(r.sitemap).toBe("https://smpc.example.org/sitemap.xml");
+  });
+});
+
+describe("structured data", () => {
+  it("dates an article only when the meeting has a full date", () => {
+    expect(isoDate("5 October 2026")).toBe("2026-10-05");
+    expect(isoDate("June 2026")).toBeUndefined();
+    expect(isoDate("5 Octember 2026")).toBeUndefined();
+  });
+
+  it("describes completed meetings as articles, and upcoming ones only by breadcrumb", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://smpc.example.org");
+    const types = (m: Parameters<typeof meetingLd>[0]) => meetingLd(m).map((n) => (n as { "@type": string })["@type"]);
+    expect(types(meetings[0]!)).toEqual(["Article", "BreadcrumbList"]);
+    expect(types({ number: 9, date: "April 2027", status: "upcoming" })).toEqual(["BreadcrumbList"]);
+    expect(meetingLd(meetings[0]!)[0]).toMatchObject({ url: "https://smpc.example.org/meetings/1", datePublished: "2026-04-05" });
   });
 });

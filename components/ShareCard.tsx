@@ -23,8 +23,8 @@ export function shareCard({ eyebrow, title, detail }: { eyebrow: string; title: 
           {eyebrow.toUpperCase()}
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          <div style={{ fontSize: 72, lineHeight: 1.08, fontWeight: 700, maxWidth: 1000 }}>{title}</div>
-          <div style={{ fontSize: 32, lineHeight: 1.35, color: "rgba(255,255,255,0.78)", maxWidth: 1000 }}>{detail}</div>
+          <div style={{ fontSize: 72, lineHeight: 1.08, fontWeight: 700, maxWidth: 1000, lineClamp: 3 }}>{title}</div>
+          <div style={{ fontSize: 32, lineHeight: 1.35, color: "rgba(255,255,255,0.78)", maxWidth: 1000, lineClamp: 3 }}>{detail}</div>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 26, color: "rgba(255,255,255,0.6)" }}>
           <span>Student Monetary Policy Committee</span>

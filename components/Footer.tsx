@@ -36,6 +36,7 @@ export function Footer() {
             <li><Link className="hover:text-white" href="/#meetings">Meeting Records</Link></li>
             <li><Link className="hover:text-white" href="/resolutions">Resolutions Archive</Link></li>
             <li><Link className="hover:text-white" href="/#framework">Meeting Framework</Link></li>
+            <li><Link className="hover:text-white" href="/#newsletter">Newsletter</Link></li>
           </ul></nav>
         </div>
         <div>

@@ -4,10 +4,12 @@ import { notFound } from "next/navigation";
 import { Confetti } from "@/components/Confetti";
 import { Footer } from "@/components/Footer";
 import { DecisionBadge, RbiBadge } from "@/components/MeetingBadges";
+import { JsonLd } from "@/components/JsonLd";
 import { MeetingRecord } from "@/components/MeetingRecord";
 import { Nav } from "@/components/Nav";
 import { getMeetings } from "@/lib/meeting-store";
-import { adjacentMeetings, meetingPath, meetingSummary, parseMeetingNumber } from "@/lib/meetings";
+import { adjacentMeetings, meetingPath, meetingSummary, meetingTitle, parseMeetingNumber } from "@/lib/meetings";
+import { meetingLd, pageMetadata } from "@/lib/seo";
 
 // Known meetings are prerendered; ones added in the admin area render on first visit.
 export const revalidate = 300;
@@ -26,15 +28,7 @@ export async function generateMetadata({ params }: PageProps<"/meetings/[number]
   const { number } = await params;
   const { meeting: m } = await findMeeting(number);
   if (!m) return {};
-  const title = `Review No. ${m.number}, ${m.date}${m.decision ? `: ${m.decision} at ${m.rate}` : ""}`;
-  const description = meetingSummary(m);
-  return {
-    title,
-    description,
-    alternates: { canonical: meetingPath(m) },
-    openGraph: { type: "article", title, description, url: meetingPath(m) },
-    twitter: { card: "summary_large_image", title, description },
-  };
+  return pageMetadata({ title: meetingTitle(m), description: meetingSummary(m), path: meetingPath(m), type: "article" });
 }
 
 export default async function MeetingPage({ params }: PageProps<"/meetings/[number]">) {
@@ -118,6 +112,7 @@ export default async function MeetingPage({ params }: PageProps<"/meetings/[numb
         </article>
       </main>
       <Footer />
+      <JsonLd data={meetingLd(meeting)} />
     </>
   );
 }
