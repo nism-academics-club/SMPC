@@ -145,6 +145,12 @@ export function rolesBySession(batch: Pick<Batch, "changes">): RoleChange[] {
   return [...last.values()];
 }
 
+/** Whether any member held a different role in one session than in another. */
+export function rolesChanged(batch: Pick<Batch, "members" | "changes">): boolean {
+  const [first, ...later] = rolesBySession(batch);
+  return later.some((s) => batch.members.some((m) => s.roles[m.id]?.roleKey !== first!.roles[m.id]?.roleKey));
+}
+
 function requireDb(): Db {
   const db = getDb();
   if (!db) throw new DatabaseNotConfiguredError();

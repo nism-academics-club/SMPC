@@ -106,6 +106,11 @@ test("adds a batch with photos and keeps the old one as history", async ({ page 
   await page.goto("/committee");
   await expect(page.getByRole("heading", { name: /Founding batch.*Past batch/ })).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "Vaishali Singh" })).toBeVisible();
+  // Only the founding batch has role changes, so only it gets a table.
+  const added = page.getByRole("region", { name: new RegExp(`^${label}`) });
+  await expect(added.getByText("Designations have not changed so far")).toBeVisible();
+  await expect(added.getByRole("table")).toHaveCount(0);
+  await expect(page.getByRole("table")).toHaveCount(1);
 
   // Put the founding batch back for the other tests.
   await page.goto("/admin/committee");
@@ -113,6 +118,11 @@ test("adds a batch with photos and keeps the old one as history", async ({ page 
   await founding.getByRole("button", { name: "Make this the current batch" }).click();
   await founding.getByRole("button", { name: "Yes" }).click();
   await expect(page.getByRole("heading", { name: /Current batch: Founding/ })).toBeVisible();
+
+  await page.goto("/committee");
+  await expect(added.getByText("Designations did not change over the tenure")).toBeVisible();
+  await expect(added.getByRole("table")).toHaveCount(0);
+  await expectAccessible(page);
 });
 
 test("edits a member", async ({ page }) => {

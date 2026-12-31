@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Footer } from "@/components/Footer";
 import { Nav } from "@/components/Nav";
 import { RoleHistoryTable } from "@/components/RoleHistoryTable";
-import { getBatches } from "@/lib/committee";
+import { getBatches, rolesChanged } from "@/lib/committee";
 
 export const revalidate = 300;
 
@@ -34,10 +34,17 @@ export default async function CommitteeHistoryPage() {
           </p>
           {batches.map((b) => (
             <section key={b.id} aria-labelledby={`batch-${b.id}`} className="mt-14">
-              <h2 id={`batch-${b.id}`} className="font-display text-2xl text-fg">
-                {b.label}
-                <span className="ml-3 align-middle text-sm font-sans font-medium text-accent">{b.isCurrent ? "Current batch" : "Past batch"}</span>
-              </h2>
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <h2 id={`batch-${b.id}`} className="font-display text-2xl text-fg">
+                  {b.label}
+                  <span className="ml-3 align-middle text-sm font-sans font-medium text-accent">{b.isCurrent ? "Current batch" : "Past batch"}</span>
+                </h2>
+                {!rolesChanged(b) && (
+                  <p className="text-sm text-fg-muted/80">
+                    {b.isCurrent ? "Designations have not changed so far" : "Designations did not change over the tenure"}
+                  </p>
+                )}
+              </div>
               <ul className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
                 {b.members.map((m) => (
                   <li key={m.id}>
@@ -49,8 +56,12 @@ export default async function CommitteeHistoryPage() {
                   </li>
                 ))}
               </ul>
-              <h3 className="mb-3 mt-8 text-sm font-semibold text-fg">Roles by session</h3>
-              <RoleHistoryTable batch={b} />
+              {rolesChanged(b) && (
+                <>
+                  <h3 className="mb-3 mt-8 text-sm font-semibold text-fg">Roles by session</h3>
+                  <RoleHistoryTable batch={b} />
+                </>
+              )}
             </section>
           ))}
         </div>
