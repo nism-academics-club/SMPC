@@ -11,11 +11,12 @@
 import nextEnv from "@next/env";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { drizzle } from "drizzle-orm/postgres-js";
+import { drizzle } from "drizzle-orm/node-postgres";
 import { inArray, sql } from "drizzle-orm";
-import postgres from "postgres";
+import { Pool } from "pg";
 import { createBatch } from "../lib/committee";
 import * as schema from "../lib/db/schema";
+import { pgConnectionString } from "../lib/db/url";
 import type { HistoryStore } from "../lib/history";
 import { toMeetingValues } from "../lib/meeting-store";
 import { seedMeetings } from "../lib/meetings";
@@ -61,7 +62,7 @@ if (!url) {
   process.exit(1);
 }
 
-const client = postgres(url, { prepare: false, max: 1 });
+const client = new Pool({ connectionString: pgConnectionString(url), max: 1 });
 const db = drizzle(client, { schema });
 
 try {
