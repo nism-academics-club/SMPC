@@ -221,7 +221,7 @@ The board has 39 indicators under nine headings, defined in [lib/indicators.ts](
 | US 10-Year Yield, Fed Funds Rate, Brent | FRED series `DGS10`, `DFF` and `DCOILBRENTEU` |
 | Real Policy Rate, WACR - Repo Spread, Term Spread | Computed from the other cards at the end of each run ([lib/computed-indicators.ts](lib/computed-indicators.ts)) |
 
-RBI relaunched `www.rbi.org.in` on 1 January 2027 (India time) and its old `/Scripts/...` addresses stopped working. The RBI fetchers read the data that each page of the new site carries for its own use ([lib/rbi-site.ts](lib/rbi-site.ts)).
+RBI relaunched `www.rbi.org.in` on 1 January 2027 (India time) and its old `/Scripts/...` addresses stopped working. The RBI fetchers read the data that each page of the new site carries for its own use ([lib/rbi-site.ts](lib/rbi-site.ts)). When a page comes without its list, they ask `services.rbi.org.in`, where the site itself gets the data. If that is down too, the RBI cards keep their last values until a later refresh.
 
 How a run copes with trouble:
 

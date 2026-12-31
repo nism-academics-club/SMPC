@@ -7,6 +7,8 @@ import type { SourceReader } from "./source-client";
  */
 
 const RBI = "https://www.rbi.org.in";
+/** Where the site gets its data, and where a browser asks when a page comes without it. */
+const RBI_DATA = "https://services.rbi.org.in/content/api/v1";
 
 type Json = Record<string, unknown>;
 
@@ -32,9 +34,21 @@ const sections = (body: Json) => objects(body.sections).map((s) => ({ widget: s.
 
 export type RbiDocument = { title: string; url: string };
 
-/** The documents on one of RBI's listing pages, newest first. */
-export async function listDocuments(http: SourceReader, path: string): Promise<RbiDocument[]> {
-  const { items } = embedded(await http.text("RBI", `${RBI}${path}`), "/listing/items?");
+/**
+ * The documents on one of RBI's listing pages, newest first. `query` is what
+ * the page asks RBI's data service for.
+ */
+export async function listDocuments(http: SourceReader, path: string, query: Record<string, string>): Promise<RbiDocument[]> {
+  const page = await http.text("RBI", `${RBI}${path}`);
+  let items: unknown;
+  try {
+    items = embedded(page, "/listing/items?").items;
+  } catch {
+    // RBI leaves the list out of a page when its data service fails, and keeps serving that copy for a while.
+    const search = new URLSearchParams({ page: "1", per_page: "10", sort: "newest", ...query, lang: "en" });
+    const answer = await http.json("RBI's data service", `${RBI_DATA}/listing/items?${search}`);
+    items = isObject(answer) ? answer.items : null;
+  }
   if (!Array.isArray(items)) throw new Error("RBI's list has no items. The site may have changed.");
   return objects(items)
     .map((i) => ({ title: string(i.title), slug: string(i.slug), date: string(i.date_iso), id: Number(i.nid) }))
