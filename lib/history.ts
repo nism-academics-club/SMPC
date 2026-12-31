@@ -1,9 +1,10 @@
 import { and, asc, desc, eq, getTableColumns, sql } from "drizzle-orm";
 import seedHistory from "@/data/history.json";
+import { diff, recordAudit } from "./audit";
 import { getDb } from "./db";
 import { indicatorEntries, type IndicatorEntryRow } from "./db/schema";
 import { UserError } from "./errors";
-import type { IndicatorTrend } from "./indicators";
+import { indicators, type IndicatorTrend } from "./indicators";
 
 export type HistoryEntry = {
   /** Database row id. Absent when serving the read-only history.json fallback. */
@@ -142,34 +143,42 @@ export async function recordFetched(
 
 /**
  * Appends a manually logged value. When change/trend are left out they are
- * computed against the previous entry.
+ * computed against the previous entry. `actor` goes into the admin audit log.
  */
-export async function appendManual(indicatorId: string, entry: NewEntry): Promise<HistoryEntry> {
+export async function appendManual(indicatorId: string, entry: NewEntry, actor: string): Promise<HistoryEntry> {
   const db = getDb();
   if (!db) throw new DatabaseNotConfiguredError();
 
-  const [prev] = await db
-    .select({ value: indicatorEntries.value })
-    .from(indicatorEntries)
-    .where(eq(indicatorEntries.indicatorId, indicatorId))
-    .orderBy(desc(indicatorEntries.id))
-    .limit(1);
+  return db.transaction(async (tx) => {
+    const [prev] = await tx
+      .select({ value: indicatorEntries.value })
+      .from(indicatorEntries)
+      .where(eq(indicatorEntries.indicatorId, indicatorId))
+      .orderBy(desc(indicatorEntries.id))
+      .limit(1);
 
-  const delta = prev && entry.change === undefined ? numericDelta(prev.value, entry.value) : null;
-  const [row] = await db
-    .insert(indicatorEntries)
-    .values({
-      indicatorId,
-      value: entry.value,
-      asOf: entry.asOf,
-      note: entry.note,
-      change: entry.change ?? delta?.text,
-      trend: entry.trend ?? delta?.trend,
-      fetchedAt: entry.fetchedAt ?? new Date(),
-      fetchedBy: "manual",
-    })
-    .returning();
-  return toEntry(row!);
+    const delta = prev && entry.change === undefined ? numericDelta(prev.value, entry.value) : null;
+    const [row] = await tx
+      .insert(indicatorEntries)
+      .values({
+        indicatorId,
+        value: entry.value,
+        asOf: entry.asOf,
+        note: entry.note,
+        change: entry.change ?? delta?.text,
+        trend: entry.trend ?? delta?.trend,
+        fetchedAt: entry.fetchedAt ?? new Date(),
+        fetchedBy: "manual",
+      })
+      .returning();
+    await recordAudit(tx, {
+      actor,
+      action: "indicator.add",
+      summary: `Logged ${entry.value} for ${labelOf(indicatorId)}`,
+      changes: diff({}, editable(row!)),
+    });
+    return toEntry(row!);
+  });
 }
 
 /** Corrects the text of an existing entry in place, keeping its position in the log. */
@@ -177,33 +186,55 @@ export async function updateEntry(
   indicatorId: string,
   entryId: number,
   entry: Pick<NewEntry, "value" | "asOf" | "note" | "change" | "trend">,
+  actor: string,
 ): Promise<boolean> {
   const db = getDb();
   if (!db) throw new DatabaseNotConfiguredError();
-  const rows = await db
-    .update(indicatorEntries)
-    .set({
-      value: entry.value,
-      asOf: entry.asOf,
-      note: entry.note,
-      change: entry.change || null,
-      trend: entry.trend ?? null,
-    })
-    .where(and(eq(indicatorEntries.indicatorId, indicatorId), eq(indicatorEntries.id, entryId)))
-    .returning({ id: indicatorEntries.id });
-  return rows.length > 0;
+  const values = {
+    value: entry.value,
+    asOf: entry.asOf,
+    note: entry.note,
+    change: entry.change || null,
+    trend: entry.trend ?? null,
+  };
+  const thisEntry = and(eq(indicatorEntries.indicatorId, indicatorId), eq(indicatorEntries.id, entryId));
+  return db.transaction(async (tx) => {
+    const [before] = await tx.select().from(indicatorEntries).where(thisEntry).for("update");
+    if (!before) return false;
+    await tx.update(indicatorEntries).set(values).where(thisEntry);
+    await recordAudit(tx, {
+      actor,
+      action: "indicator.update",
+      summary: `Corrected entry ${entryId} of ${labelOf(indicatorId)}`,
+      changes: diff(before, values),
+    });
+    return true;
+  });
 }
 
 /** Deletes one entry of an indicator, for correcting a mistaken log. */
-export async function deleteEntry(indicatorId: string, entryId: number): Promise<boolean> {
+export async function deleteEntry(indicatorId: string, entryId: number, actor: string): Promise<boolean> {
   const db = getDb();
   if (!db) throw new DatabaseNotConfiguredError();
-  const rows = await db
-    .delete(indicatorEntries)
-    .where(and(eq(indicatorEntries.indicatorId, indicatorId), eq(indicatorEntries.id, entryId)))
-    .returning({ id: indicatorEntries.id });
-  return rows.length > 0;
+  return db.transaction(async (tx) => {
+    const [gone] = await tx
+      .delete(indicatorEntries)
+      .where(and(eq(indicatorEntries.indicatorId, indicatorId), eq(indicatorEntries.id, entryId)))
+      .returning();
+    if (!gone) return false;
+    await recordAudit(tx, {
+      actor,
+      action: "indicator.delete",
+      summary: `Deleted ${gone.value} (${gone.asOf}) from ${labelOf(indicatorId)}`,
+      changes: diff(editable(gone), {}),
+    });
+    return true;
+  });
 }
+
+const labelOf = (indicatorId: string) => indicators.find((i) => i.id === indicatorId)?.label ?? indicatorId;
+
+const editable = ({ value, asOf, note, change, trend }: IndicatorEntryRow) => ({ value, asOf, note, change, trend });
 
 export function numericDelta(prev: string, next: string): { text: string; trend: IndicatorTrend } | null {
   const p = parseFloat(prev.replace(/[, ]/g, ""));

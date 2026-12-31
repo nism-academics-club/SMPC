@@ -5,6 +5,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { changePassword, endSession, signIn, type Admin } from "@/lib/admin-auth";
+import { recordAudit } from "@/lib/audit";
+import { getDb } from "@/lib/db";
 import {
   batchLabel,
   entryInput,
@@ -22,6 +24,7 @@ import { clearSessionCookie, readSessionToken, requireAdmin, writeSessionCookie 
 import { clientIp } from "@/lib/client-ip";
 import { changeRoles, createBatch, makeBatchCurrent, renameBatch, updateMember } from "@/lib/committee";
 import { UserError } from "@/lib/errors";
+import { isSameOrigin } from "@/lib/same-origin";
 import { appendManual, deleteEntry, updateEntry } from "@/lib/history";
 import { indicators } from "@/lib/indicators";
 import { createMeeting, deleteUpcomingMeeting, updateMeeting } from "@/lib/meeting-store";
@@ -39,16 +42,27 @@ function failure(e: unknown): { ok: false; error: string } {
   return { ok: false, error: "Something went wrong and nothing was saved. Try again." };
 }
 
-/** Every admin write: check the session, run it, then refresh the public pages. */
-async function save<T>(work: (admin: Admin) => Promise<T>): Promise<Result<T>> {
+/** Next.js compares Origin with Host itself, but lets requests without an Origin through. This doesn't. */
+async function assertSameOrigin(): Promise<void> {
+  if (!isSameOrigin(await headers())) throw new UserError("This request didn't come from the admin pages. Reload and try again.");
+}
+
+/** Every signed-in action: check the session and where the request came from, then run it. */
+async function asAdmin<T>(work: (admin: Admin) => Promise<T>): Promise<Result<T>> {
   const admin = await requireAdmin();
   try {
-    const data = await work(admin);
-    revalidatePath("/", "layout");
-    return { ok: true, data };
+    await assertSameOrigin();
+    return { ok: true, data: await work(admin) };
   } catch (e) {
     return failure(e);
   }
+}
+
+/** An admin write that changes the public pages, which are refreshed afterwards. Each one writes to the audit log. */
+async function save<T>(work: (admin: Admin) => Promise<T>): Promise<Result<T>> {
+  const result = await asAdmin(work);
+  if (result.ok) revalidatePath("/", "layout");
+  return result;
 }
 
 const credentials = z.object({
@@ -58,6 +72,7 @@ const credentials = z.object({
 
 export async function signInAction(_prev: { error?: string }, form: FormData): Promise<{ error?: string }> {
   try {
+    await assertSameOrigin();
     const { loginId, password } = credentials.parse(Object.fromEntries(form));
     const session = await signIn(loginId, password, clientIp(await headers()));
     await writeSessionCookie(session.token, session.expiresAt);
@@ -68,20 +83,17 @@ export async function signInAction(_prev: { error?: string }, form: FormData): P
 }
 
 export async function signOutAction(): Promise<void> {
+  await assertSameOrigin();
   await endSession(await readSessionToken());
   await clearSessionCookie();
   redirect("/admin/login");
 }
 
 export async function changePasswordAction(current: string, next: string): Promise<Result> {
-  const admin = await requireAdmin();
-  try {
+  return asAdmin(async (admin) => {
     const input = z.object({ current: z.string().max(200), next: z.string().max(200) }).parse({ current, next });
     await changePassword(admin, input.current, input.next, await readSessionToken());
-    return { ok: true, data: undefined };
-  } catch (e) {
-    return failure(e);
-  }
+  });
 }
 
 export async function createUploadAction(
@@ -89,15 +101,14 @@ export async function createUploadAction(
   contentType: string,
   size: number,
 ): Promise<Result<{ uploadUrl: string; url: string }>> {
-  await requireAdmin();
-  try {
+  return asAdmin(async (admin) => {
     const input = z
       .object({ kind: z.enum(["members", "meetings"]), contentType: z.string(), size: z.number().int().positive("That file is empty.") })
       .parse({ kind, contentType, size });
-    return { ok: true, data: await createUpload(input.kind, input.contentType, input.size) };
-  } catch (e) {
-    return failure(e);
-  }
+    const upload = await createUpload(input.kind, input.contentType, input.size);
+    await recordAudit(getDb()!, { actor: admin.loginId, action: "file.upload", summary: `Uploaded a file to ${upload.url}` });
+    return upload;
+  });
 }
 
 export async function createBatchAction(input: NewBatchInput): Promise<Result> {
@@ -113,18 +124,18 @@ export async function changeRolesAction(input: RoleChangeInput): Promise<Result>
 }
 
 export async function renameBatchAction(id: number, label: string): Promise<Result> {
-  return save(() => renameBatch(z.number().int().parse(id), batchLabel.parse(label)));
+  return save((admin) => renameBatch(z.number().int().parse(id), batchLabel.parse(label), admin.loginId));
 }
 
 export async function makeBatchCurrentAction(id: number): Promise<Result> {
-  return save(() => makeBatchCurrent(z.number().int().parse(id)));
+  return save((admin) => makeBatchCurrent(z.number().int().parse(id), admin.loginId));
 }
 
 export async function updateMemberAction(input: MemberInput): Promise<Result> {
-  return save(async () => {
+  return save(async (admin) => {
     const { id, ...member } = memberInput.parse(input);
     await assertUploaded(member.photo);
-    await updateMember(id, member);
+    await updateMember(id, member, admin.loginId);
   });
 }
 
@@ -134,28 +145,32 @@ function knownIndicator(id: string): string {
 }
 
 export async function addEntryAction(indicatorId: string, input: EntryInput): Promise<Result> {
-  return save(async () => {
+  return save(async (admin) => {
     const entry = entryInput.parse(input);
-    await appendManual(knownIndicator(indicatorId), { ...entry, change: entry.change || undefined });
+    await appendManual(knownIndicator(indicatorId), { ...entry, change: entry.change || undefined }, admin.loginId);
   });
 }
 
 export async function updateEntryAction(indicatorId: string, entryId: number, input: EntryInput): Promise<Result> {
-  return save(async () => {
-    const found = await updateEntry(knownIndicator(indicatorId), z.number().int().parse(entryId), entryInput.parse(input));
+  return save(async (admin) => {
+    const found = await updateEntry(knownIndicator(indicatorId), z.number().int().parse(entryId), entryInput.parse(input), admin.loginId);
     if (!found) throw new UserError("That entry no longer exists.");
   });
 }
 
 export async function deleteEntryAction(indicatorId: string, entryId: number): Promise<Result> {
-  return save(async () => {
-    const found = await deleteEntry(knownIndicator(indicatorId), z.number().int().parse(entryId));
+  return save(async (admin) => {
+    const found = await deleteEntry(knownIndicator(indicatorId), z.number().int().parse(entryId), admin.loginId);
     if (!found) throw new UserError("That entry no longer exists.");
   });
 }
 
 export async function runRefreshAction(): Promise<Result> {
-  const res = await save((admin) => runRefresh("admin", admin.loginId));
+  const res = await save(async (admin) => {
+    const results = await runRefresh("admin", admin.loginId);
+    await recordAudit(getDb()!, { actor: admin.loginId, action: "refresh.run", summary: "Ran a refresh of the automatic indicators" });
+    return results;
+  });
   if (!res.ok) return res;
   const failed = failedResults(res.data);
   if (!failed.length) return { ok: true, data: undefined };
@@ -163,22 +178,22 @@ export async function runRefreshAction(): Promise<Result> {
 }
 
 export async function saveMeetingAction(input: MeetingInput, isNew: boolean): Promise<Result> {
-  return save(async () => {
+  return save(async (admin) => {
     const meeting = meetingInput.parse(input);
     const files = [meeting.documentUrl, ...meeting.attachments.map((a) => a.url)].filter((u): u is string => Boolean(u));
     await Promise.all(files.map(assertUploaded));
-    await (isNew ? createMeeting(meeting) : updateMeeting(meeting));
+    await (isNew ? createMeeting(meeting, admin.loginId) : updateMeeting(meeting, admin.loginId));
   });
 }
 
 export async function deleteMeetingAction(number: number): Promise<Result> {
-  return save(() => deleteUpcomingMeeting(z.number().int().parse(number)));
+  return save((admin) => deleteUpcomingMeeting(z.number().int().parse(number), admin.loginId));
 }
 
 export async function unsubscribeAction(id: number): Promise<Result> {
-  return save(() => unsubscribeById(z.number().int().parse(id)));
+  return save((admin) => unsubscribeById(z.number().int().parse(id), admin.loginId));
 }
 
 export async function deleteSubscriberAction(id: number): Promise<Result> {
-  return save(() => deleteSubscriber(z.number().int().parse(id)));
+  return save((admin) => deleteSubscriber(z.number().int().parse(id), admin.loginId));
 }

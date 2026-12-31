@@ -19,6 +19,14 @@ async function signIn(page: Page) {
   await expect(page.getByRole("heading", { name: "What would you like to update?" })).toBeVisible();
 }
 
+// Every admin test also fails if the security policy blocks something the page needs.
+let blocked: string[];
+test.beforeEach(({ page }) => {
+  blocked = [];
+  page.on("console", (m) => m.text().includes("Content Security Policy") && blocked.push(m.text()));
+});
+test.afterEach(() => expect(blocked).toEqual([]));
+
 async function expectAccessible(page: Page) {
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
@@ -44,7 +52,7 @@ test("rejects a wrong password, then signs in with an httpOnly cookie", async ({
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByText("Wrong admin ID or password.")).toBeVisible();
   await signIn(page);
-  const cookie = (await context.cookies()).find((c) => c.name === "smpc_admin");
+  const cookie = (await context.cookies()).find((c) => c.name === "__Host-smpc_admin");
   expect(cookie).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax" });
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/admin\/login$/);
@@ -208,6 +216,30 @@ test("adds a meeting with a PDF record", async ({ page }) => {
   expect((await page.request.get("/uploads/meetings/nope.pdf")).status()).toBe(404);
   await page.goto("/");
   await expect(page.locator("#top")).toContainText("Latest decision: HIKE at 6.00%");
+});
+
+test("shows who changed what", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("link", { name: "Activity" }).click();
+  const log = page.getByRole("region", { name: "Log" }).getByRole("listitem");
+  await expect(log.first()).toContainText("Signed in");
+  await page.getByRole("link", { name: "Changes", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Changes", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(log.first()).toContainText(/Added Review No\. \d+/);
+  await expect(log.first()).toContainText(E2E_ADMIN.id);
+  await log.first().getByText(/\d+ fields/).click();
+  await expect(log.first().getByText("HIKE", { exact: true })).toBeVisible();
+  await expect(log.filter({ hasText: "Edited Rahul Yadav" }).first()).toBeVisible();
+  await expect(log.filter({ hasText: "Signed in" })).toHaveCount(0);
+  await expectAccessible(page);
+});
+
+test("refuses admin requests sent by another site", async ({ page }) => {
+  await signIn(page);
+  const put = (site: string) =>
+    page.request.put(`/api/admin/uploads/meetings/${crypto.randomUUID()}.pdf`, { data: PDF, headers: { "sec-fetch-site": site } });
+  expect((await put("cross-site")).status()).toBe(403);
+  expect((await put("same-origin")).status()).toBe(201);
 });
 
 test("takes a newsletter sign-up from the form to confirmed, unsubscribed and erased", async ({ page }) => {

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { commonHeaders, fileCsp, publicCsp } from "./lib/security-headers";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -23,6 +24,10 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      { source: "/:path*", headers: commonHeaders() },
+      // /admin gets a stricter policy from proxy.ts. Where two rules match, the later one wins.
+      { source: "/((?!admin(?:/|$)).*)", headers: [{ key: "Content-Security-Policy", value: publicCsp() }] },
+      { source: "/(documents|uploads)/:path*", headers: [{ key: "Content-Security-Policy", value: fileCsp }] },
       {
         source: "/(intro|members|hero|documents)/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],

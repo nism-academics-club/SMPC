@@ -174,10 +174,14 @@ export const adminSessions = pgTable(
   (t) => [index("admin_sessions_user_id_idx").on(t.userId)],
 ).enableRLS();
 
-/** Recent sign-in attempts, for rate limiting. Rows older than a day are pruned. */
+/**
+ * Recent sign-in attempts that weren't followed by a success, for lockouts.
+ * Rows older than a day are pruned. `loginKey` is a hash of the ID typed,
+ * because people sometimes type their password in the wrong box.
+ */
 export const adminLoginAttempts = pgTable(
   "admin_login_attempts",
-  { id: id(), ip: text("ip").notNull(), createdAt: createdAt() },
+  { id: id(), ip: text("ip").notNull(), loginKey: text("login_key"), createdAt: createdAt() },
   (t) => [index("admin_login_attempts_created_at_idx").on(t.createdAt)],
 ).enableRLS();
 
@@ -233,4 +237,26 @@ export const newsletterAttempts = pgTable(
   (t) => [index("newsletter_attempts_created_at_idx").on(t.createdAt)],
 ).enableRLS();
 
+/** One field that an admin changed. Values are kept in full, so an edit can be undone by hand. */
+export type AuditChange = { field: string; from?: unknown; to?: unknown };
+
+/** Who changed what, and when. The app only ever adds rows. Never holds passwords, tokens or secrets. */
+export const adminAuditLog = pgTable(
+  "admin_audit_log",
+  {
+    id: id(),
+    createdAt: createdAt(),
+    /** The admin's ID, or what acted instead: "API", "script", "unknown". Not a foreign key, so it outlives the account. */
+    actor: text("actor").notNull(),
+    /** For example "member.update" or "login.failure". */
+    action: text("action").notNull(),
+    summary: text("summary").notNull(),
+    changes: jsonb("changes").$type<AuditChange[]>().notNull().default([]),
+    /** Sign-in events only. */
+    ip: text("ip"),
+  },
+  (t) => [index("admin_audit_log_actor_id_idx").on(t.actor, t.id)],
+).enableRLS();
+
+export type AuditRow = typeof adminAuditLog.$inferSelect;
 export type MeetingRow = typeof meetingsTable.$inferSelect;
