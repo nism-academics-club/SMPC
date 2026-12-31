@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { lastNumericCsvRow, parseCsvRows, parseRbiRepoRate, runFetcher } from "@/lib/fetchers";
+import { lastNumericCsvRow, parseCsvRows, runFetcher } from "@/lib/fetchers";
+import { parseRbiRepoRate } from "@/lib/official-fetchers";
+import { SourceClient, SourceReader } from "@/lib/source-client";
 
 describe("parseRbiRepoRate", () => {
   it("reads the rate from the Current Rates widget", () => {
@@ -72,9 +74,22 @@ describe("runFetcher", () => {
     expect(await runFetcher("fred-DGS10")).toMatchObject({ value: "4.79", asOf: "Official release · 2026-12-17" });
   });
 
+  it("computes the dollar index with ICE's formula", async () => {
+    // Federal Reserve rates for 2024-01-02, when the index closed near 102.2.
+    const rates = { EUR: 1 / 1.0956, JPY: 142.0, GBP: 1 / 1.2626, CAD: 1.3317, SEK: 10.23, CHF: 0.8504 };
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ date: "2024-01-02", rates })));
+    const reading = await runFetcher("frankfurter-dxy");
+    expect(Number(reading?.value)).toBeGreaterThan(101.7);
+    expect(Number(reading?.value)).toBeLessThan(102.7);
+
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ date: "2024-01-02", rates: { EUR: 0.9 } })));
+    await expect(runFetcher("frankfurter-dxy")).rejects.toThrow("no USD/JPY rate");
+  });
+
   it("says which HTTP error a source gave", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("nope", { status: 503 })));
-    await expect(runFetcher("rbi-repo-rate")).rejects.toThrow("The RBI homepage answered HTTP 503.");
+    const noWaiting = new SourceReader(new SourceClient([0, 0]));
+    await expect(runFetcher("rbi-repo-rate", noWaiting)).rejects.toThrow("RBI answered HTTP 503");
   });
 
   it("says when the page no longer holds the value", async () => {

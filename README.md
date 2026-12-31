@@ -199,40 +199,54 @@ Members ──► /admin, /api/admin/indicators/<id> ─────► Postgres
 Browser ──► /api/indicators, /api/history/<id> ◄──── Postgres
 ```
 
-Fifteen cards are fetched automatically on the server ([lib/fetchers.ts](lib/fetchers.ts), [lib/official-fetchers.ts](lib/official-fetchers.ts)). None needs an API key:
+The board has 39 cards under nine headings, defined in [lib/indicators.ts](lib/indicators.ts). 35 are automatic and none needs an API key:
 
 | Card | Source |
 | --- | --- |
-| Policy Repo Rate | RBI homepage "Current Rates" widget (scraped, with sanity checks) |
-| USD / INR | Frankfurter (ECB reference rate) |
-| US 10Y Treasury Yield | FRED series `DGS10` |
-| Headline CPI, IIP, Real GDP | MoSPI eSankhyiki API (`api.mospi.gov.in`): latest month, or latest quarter for GDP |
-| IMF India GDP Forecast | IMF DataMapper API, current fiscal year |
-| CRR, SLR, 10Y G-Sec Yield | RBI homepage "Current Rates" widget; the yield is for the listed bond closest to ten years |
-| LAF Net Position, Call Money Rate | RBI's daily Money Market Operations press release |
+| Policy Repo Rate, CRR, SLR, 91-Day T-Bill, 10-Year G-Sec | RBI homepage "Current Rates"; the 10-year yield is for the listed bond closest to ten years |
+| LAF Net Position, Call Rate (WACR) | RBI's daily Money Market Operations release |
 | FX Reserves, Bank Credit, Broad Money (M3) | RBI's Weekly Statistical Supplement extract, out on Fridays |
+| RBI CPI and GDP Projections | The MPC's resolution, after each meeting |
+| Gross NPA Ratio | RBI Governor's Statement, when it quotes the ratio |
+| Corporate Sales Growth, Current Account Balance | RBI's quarterly releases on the private corporate sector and the Balance of Payments |
+| Household Inflation Expectations | RBI's survey, released with each MPC decision (one-year-ahead median) |
+| Headline CPI, Food, Fuel, IIP, Real GDP | MoSPI eSankhyiki API (`api.mospi.gov.in`) |
+| Core CPI | Computed from MoSPI's indices and weights: no food and beverages, household fuel, or petrol and diesel. It matches the figure RBI quotes for October 2026 (4.5%) |
+| Net FPI Flows | NSDL's yearly report: the last full month, all segments |
+| Merchandise Trade Deficit | Commerce Ministry's monthly release on PIB |
+| Kharif Sowing Area | Agriculture Ministry's weekly report on PIB, July to October only |
+| IMD Monsoon Forecast | IMD's forecasts on PIB, April to June only |
+| IMF India GDP Growth Forecast | IMF data API (`api.imf.org`), current fiscal year |
+| USD/INR, US Dollar Index | ECB reference rates via Frankfurter; the index is computed with ICE's formula |
+| US 10-Year Yield, Fed Funds Rate, Brent | FRED series `DGS10`, `DFF` and `DCOILBRENTEU` |
+| Real Policy Rate, WACR - Repo Spread, Term Spread | Computed from the other cards at the end of each run ([lib/computed-indicators.ts](lib/computed-indicators.ts)) |
 
-A fetcher that can't reach its source, can't find its number, or gets one outside a plausible range fails, and the card keeps its last value. RBI's press release list starts empty each month, so the LAF, call money, reserves, credit and M3 checks can fail for the first few days until RBI posts that month's first release.
+How a run copes with trouble:
+
+- **One failure stays one failure.** Each card is fetched on its own. If its source can't be reached, the number isn't there or it is outside a plausible range, that card keeps its last value.
+- **Retries.** A timeout, network error HTTP 408, 429 or 5xx answer, or a gateway's HTML 400 page is tried again after 1 second and then 4 seconds. The number of attempts is saved with the run. See [lib/source-client.ts](lib/source-client.ts), which also fetches each page once per run and sends a site at most three requests at a time.
+- **Time.** A run usually takes under a minute. A card gets at most two minutes, and the server allows a run three (`maxDuration`), which Vercel permits on every plan with Fluid compute, the default for new projects.
+- **Start of the month.** RBI's list of press releases starts empty each month, so the search goes on to its archive of this year and last year. A release that can't be parsed is passed over for the one before it.
+- **Out of season.** The sowing and monsoon cards aren't touched outside their months, so the last figure or a later one logged by hand stays.
 
 [vercel.json](vercel.json) schedules `/api/refresh` twice a day: 01:30 UTC (07:00 IST, after FRED posts the previous day's yield) and 15:30 UTC (21:00 IST, after the ECB fixing). Each run appends a row only when a value changed; otherwise it stamps the latest row with the check time. These are two separate daily jobs, so they work on Vercel's Hobby plan, which allows each job to run once a day and may fire it any time within the scheduled hour.
 
-The other 8 cards are logged by committee members, because no free, stable source publishes them in a readable form:
+The other 4 cards are logged by committee members:
 
 | Card | Why it is manual |
 | --- | --- |
-| Core CPI | MoSPI publishes no official core series |
-| Net FPI Flows | NSDL has web pages only, with no documented data feed |
-| Merchandise Trade Deficit | Monthly press release; FRED's series is in rupees, seasonally adjusted and months late |
 | Manufacturing PMI | Licensed S&P Global data |
-| IMD Monsoon Forecast, Kharif Sowing Area | Seasonal press releases, no data feed |
-| Reservoir Live Storage | Weekly PDF bulletins |
-| Financial Stability (GNPA) | Half-yearly RBI report, PDF and text |
+| Corporate Operating Profit Growth | RBI's release gives it only by sector; the total is in its database, which has no public feed |
+| Reservoir Live Storage | Weekly PDF bulletins, behind a site that refuses automated requests |
+| India VIX | NSE has no open feed for it, and the free alternatives are unofficial |
+
+A card has no value until its first refresh or manual entry.
 
 The browser re-reads `/api/indicators` every 5 minutes and when the tab regains focus, and highlights any card whose value moved.
 
 Public pages, `/api/indicators` and `/api/history/<id>` are served from the Next.js cache, so visitors don't wait for the database. Saving in `/admin`, the cron job and the bearer-token API all call `refreshPublicSite()` (`lib/public-cache.ts`), so changes show on the next visit; any new code that writes public data must call it too. Edits made directly in the database show within about five minutes.
 
-To add a feed, add a `FetcherTag` and set `fetcher` on the card in `lib/indicators.ts`, then handle the tag in `runFetcher` in `lib/fetchers.ts`, or add it to `officialFetchers` in `lib/official-fetchers.ts`. A fetcher should throw an error with a readable message when it can't get a value, because `/admin/refresh` shows that message.
+To add a feed, add a `FetcherTag` and set `fetcher` on the card in `lib/indicators.ts`, then handle the tag in `runFetcher` in `lib/fetchers.ts`, or add it to `officialFetchers` in `lib/official-fetchers.ts`. Request pages through the `SourceReader` it is given, which adds the retries. A fetcher should throw an error with a readable message when it can't get a value, because `/admin/refresh` shows that message.
 
 ### Checking that refreshes work
 

@@ -3,33 +3,23 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { IndicatorView } from "@/lib/board";
-import type { Frequency, Indicator } from "@/lib/indicators";
+import { categories, type Category, type Frequency } from "@/lib/indicators";
 
 // Only needed once a card is opened, so it stays out of the first download.
 const HistoryModal = dynamic(() => import("./HistoryModal").then((m) => m.HistoryModal), { ssr: false });
 
 const POLL_MS = 5 * 60_000;
 
-const categories: Indicator["category"][] = [
-  "Policy",
-  "Inflation",
-  "Growth",
-  "Markets",
-  "Liquidity",
-  "External",
-  "Rural",
-  "Stability",
-];
-
-const categoryColor: Record<Indicator["category"], string> = {
-  Policy: "bg-rbi-teal text-white",
+const categoryColor: Record<Category, string> = {
+  "Policy rates & liquidity": "bg-rbi-teal text-white",
   Inflation: "bg-rose-100 text-rose-800 dark:bg-rose-400/15 dark:text-rose-200",
-  Growth: "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200",
-  Markets: "bg-indigo-100 text-indigo-800 dark:bg-indigo-400/15 dark:text-indigo-200",
-  Liquidity: "bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200",
-  External: "bg-sky-100 text-sky-800 dark:bg-sky-400/15 dark:text-sky-200",
-  Rural: "bg-lime-100 text-lime-800 dark:bg-lime-400/15 dark:text-lime-200",
-  Stability: "bg-violet-100 text-violet-800 dark:bg-violet-400/15 dark:text-violet-200",
+  "Growth & activity": "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200",
+  "Money & credit": "bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200",
+  "Markets & external sector": "bg-indigo-100 text-indigo-800 dark:bg-indigo-400/15 dark:text-indigo-200",
+  "Monsoon & agriculture": "bg-lime-100 text-lime-800 dark:bg-lime-400/15 dark:text-lime-200",
+  Global: "bg-sky-100 text-sky-800 dark:bg-sky-400/15 dark:text-sky-200",
+  Projections: "bg-orange-100 text-orange-800 dark:bg-orange-400/15 dark:text-orange-200",
+  "Financial stability": "bg-violet-100 text-violet-800 dark:bg-violet-400/15 dark:text-violet-200",
 };
 
 const frequencyLabel: Record<Frequency, string> = {
@@ -180,7 +170,7 @@ async function fetchIndicators(): Promise<IndicatorView[] | null> {
 }
 
 export function Flashcards({ initial = [] }: { initial?: IndicatorView[] }) {
-  const [filter, setFilter] = useState<Indicator["category"] | "All">("All");
+  const [filter, setFilter] = useState<Category | "All">("All");
   const [data, setData] = useState<IndicatorView[]>(initial);
   const [openId, setOpenId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -277,10 +267,9 @@ export function Flashcards({ initial = [] }: { initial?: IndicatorView[] }) {
               Market &amp; Policy Insights: Macroeconomic Flashcards
             </h2>
             <p className="mt-4 max-w-2xl text-fg-muted/70">
-              The SMPC indicator board. The repo rate, USD/INR and the US 10-year yield are
-              refreshed automatically from their official sources; the rest are logged by
-              committee members as each release comes out. Click any card for the full change
-              log.
+              The SMPC indicator board. Cards marked Auto are refreshed twice a day from their
+              official sources; the rest are logged by committee members as each release comes
+              out. Click any card for the full change log.
             </p>
           </div>
           <div className="text-right text-xs text-fg-muted/70">
@@ -342,10 +331,9 @@ export function Flashcards({ initial = [] }: { initial?: IndicatorView[] }) {
         )}
 
         <p className="mt-10 text-xs text-fg-muted/70">
-          Disclaimer: Student academic simulation. Auto-fetched values come from public,
-          key-free endpoints (ECB via Frankfurter, FRED CSV, RBI homepage scrape). Other
-          values are logged by committee members from primary RBI / MoSPI / NSDL / IMD
-          releases. Not investment advice.
+          Disclaimer: Student academic simulation. Automatic values come from public
+          RBI, MoSPI, IMF, FRED and ECB data. Other values are logged by committee members
+          from the primary releases. Not investment advice.
         </p>
       </div>
 

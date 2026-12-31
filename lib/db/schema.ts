@@ -192,6 +192,8 @@ export type RefreshResult = {
   value?: string;
   prev?: string;
   error?: string;
+  /** Requests it took to get an answer, or to give up. Absent for computed cards and in older runs. */
+  attempts?: number;
 };
 
 /**

@@ -5,7 +5,7 @@ import { refreshPublicSite } from "@/lib/public-cache";
 import { runRefresh } from "@/lib/refresh";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 180;
 
 /**
  * Runs every automatic fetcher and stores changed values in the database.

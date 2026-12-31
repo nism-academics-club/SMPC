@@ -174,12 +174,13 @@ test("logs, corrects and deletes an indicator value", async ({ page }) => {
 });
 
 test("runs a refresh and lists it", async ({ page }) => {
+  test.setTimeout(180_000);
   await signIn(page);
   await page.getByRole("link", { name: "Refresh status" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Refresh status");
   await page.getByRole("button", { name: "Run refresh now" }).click();
-  // The sources are real, so accept success or failure. Slow ones take 15 seconds.
-  await expect(page.getByText(/^Finished/)).toBeVisible({ timeout: 25_000 });
+  // The sources are real, so accept success or failure. A run usually takes under a minute, and two at most.
+  await expect(page.getByText(/^Finished/)).toBeVisible({ timeout: 150_000 });
   const runs = page.locator("section", { has: page.getByRole("heading", { name: "Recent runs" }) });
   await expect(runs.getByRole("listitem").first()).toContainText(`Admin button (${E2E_ADMIN.id})`);
   await expect(runs.getByRole("listitem").first()).toContainText(/\d of \d+ sources worked/);

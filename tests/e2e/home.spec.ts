@@ -42,10 +42,10 @@ test.describe("home page", () => {
   test("server-renders the indicator board and filters it", async ({ page }) => {
     await page.goto("/#flashcards");
     const cards = page.locator("#flashcards article");
-    await expect(cards).toHaveCount(23);
+    await expect(cards).toHaveCount(39);
     await page.getByRole("button", { name: "Inflation", exact: true }).click();
     await expect(page.getByRole("button", { name: "Inflation", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await expect(cards).toHaveCount(2);
+    await expect(cards).toHaveCount(5);
   });
 
   test("opens an indicator's history in an accessible dialog", async ({ page }) => {

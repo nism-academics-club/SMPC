@@ -1,18 +1,22 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runFetcher } from "@/lib/fetchers";
+import type { FetcherTag } from "@/lib/indicators";
+import { coreIndex, parseGsec10y, parseReserveRatio, parseTbill91 } from "@/lib/official-fetchers";
 import {
   findReleases,
-  officialFetchers,
+  parseCorporateSales,
   parseCredit,
+  parseCurrentAccount,
   parseFxReserves,
-  parseGsec10y,
+  parseGnpa,
+  parseHouseholdExpectations,
   parseLaf,
   parseM3,
-  parseReserveRatio,
+  parseProjection,
   parseWacr,
-  tableRows,
-  toNumber,
-} from "@/lib/official-fetchers";
+} from "@/lib/rbi-releases";
+import { SourceClient, SourceReader } from "@/lib/source-client";
+import { formFields, tableRows, toNumber } from "@/lib/source-parsing";
 
 // Values and field names below are copied from the live sources in December
 // 2026. The HTML around RBI's numbers is a reconstruction.
@@ -22,10 +26,14 @@ const NOW = new Date("2026-12-31T15:30:00Z");
 const row = (...cells: string[]) => `<tr>${cells.map((c) => `<td>${c}</td>`).join("")}</tr>`;
 const table = (...rows: string[]) => `<table>${rows.join("")}</table>`;
 
-/** Answers each request with the first route whose key is part of the URL. */
+/** Runs a fetcher without the waits between attempts. */
+const run = (tag: FetcherTag, now = NOW) => runFetcher(tag, new SourceReader(new SourceClient([0, 0])), now);
+
+/** Answers each request with the first route whose key is part of the URL, or of the URL and form of a post. */
 function mockFetch(routes: Record<string, unknown>) {
-  const mock = vi.fn(async (input: string) => {
-    const key = Object.keys(routes).find((k) => input.includes(k));
+  const mock = vi.fn(async (input: string, init?: RequestInit) => {
+    const request = init?.body ? `${input} ${decodeURIComponent(String(init.body))}` : input;
+    const key = Object.keys(routes).find((k) => request.includes(k));
     if (!key) return new Response("not found", { status: 404 });
     const body = routes[key];
     if (body instanceof Response) return body.clone();
@@ -63,12 +71,48 @@ describe("MoSPI", () => {
       "month_code=10&": mospi([cpiRow("October", "Combined", "5.90"), cpiRow("October", "Combined", "9.99", "Food and beverages")]),
       "month_code=9&": mospi([]),
     });
-    expect(await officialFetchers["mospi-cpi"](NOW)).toMatchObject({ value: "6.17", asOf: "Nov 2026 print, MoSPI" });
+    expect(await run("mospi-cpi")).toMatchObject({ value: "6.17", asOf: "Nov 2026 print, MoSPI" });
+  });
+
+  // November 2026 and November 2025, as published.
+  const indices = (year: string, [all, ...rest]: number[], householdFuel: number, vehicleFuel: number) => {
+    const codes = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "13"];
+    const base = { ...cpiRow("November", "Combined", "1.00"), year };
+    return [
+      { ...base, index: String(all) },
+      ...rest.map((index, i) => ({ ...base, division: `Division ${codes[i]}`, code: codes[i], index: String(index) })),
+      { ...base, division: "Food and beverages", group: "Food", code: "01.1", index: "113.89", inflation: "9.04" },
+      { ...base, division: "Housing", group: "Electricity, gas and other fuels", code: "04.5", index: String(householdFuel), inflation: "4.32" },
+      { ...base, division: "Transport", group: "Operation", class: "Fuels", code: "07.2.2", index: String(vehicleFuel), inflation: "7.61" },
+    ];
+  };
+  const nov2026 = indices("2026", [110.43, 113.44, 109.34, 111.57, 105.05, 107.46, 106.18, 106.55, 106.79, 106.63, 109.27, 116.6, 121.51], 104.98, 107.5);
+
+  it("reads food and fuel inflation from their own rows", async () => {
+    mockFetch({ "month_code=11&": mospi(nov2026), "month_code=": mospi([]) });
+    expect((await run("mospi-cpi-food"))?.value).toBe("9.04");
+    expect((await run("mospi-cpi-fuel"))?.value).toBe("4.32");
+  });
+
+  it("computes core inflation from the indices of the month and of a year before", async () => {
+    // Every index a year earlier is the same fraction of today's, so core inflation must be 5%.
+    const yearAgo = nov2026.map((r) => ({ ...r, year: "2025", index: String(Number(r.index) / 1.05) }));
+    mockFetch({ "year=2026&month_code=11&": mospi(nov2026), "year=2025&month_code=11&": mospi(yearAgo), "month_code=": mospi([]) });
+    expect(await run("mospi-cpi-core")).toMatchObject({ value: "5.0", asOf: "Nov 2026 print, computed from MoSPI indices" });
+  });
+
+  it("leaves food and fuels out of core, and refuses a basket whose weights changed", () => {
+    const with_ = (code: string, index: string) => nov2026.map((r) => (r.code === code ? { ...r, index } : r));
+    expect(coreIndex(with_("01.1", "500"))).toBe(coreIndex(nov2026));
+    // Vehicle fuel is taken out of transport, so a higher fuel index leaves less for the rest.
+    expect(coreIndex(with_("07.2.2", "120"))).toBeLessThan(coreIndex(nov2026));
+    expect(() => coreIndex(with_("13", "150"))).toThrow("no longer add up");
+    expect(() => coreIndex(nov2026.filter((r) => r.code !== "04.5"))).toThrow("04.5 was not found");
   });
 
   it("asks for the previous year's months in January", async () => {
     const mock = mockFetch({ "month_code=": mospi([cpiRow("December", "Combined", "6.40")]) });
-    await officialFetchers["mospi-cpi"](new Date("2027-01-13T15:30:00Z"));
+    await run("mospi-cpi", new Date("2027-01-13T15:30:00Z"));
     const asked = mock.mock.calls.map(([url]) => new URL(url).searchParams);
     expect(asked.map((p) => `${p.get("year")}-${p.get("month_code")}`)).toEqual(["2026-12", "2026-11", "2026-10"]);
   });
@@ -78,14 +122,14 @@ describe("MoSPI", () => {
       "month_code=11&": new Response("", { status: 502 }),
       "month_code=": mospi([cpiRow("October", "Combined", "5.90")]),
     });
-    await expect(officialFetchers["mospi-cpi"](NOW)).rejects.toThrow("MoSPI answered HTTP 502");
+    await expect(run("mospi-cpi", NOW)).rejects.toThrow("MoSPI answered HTTP 502");
   });
 
   it("rejects missing and implausible inflation", async () => {
     mockFetch({ getCPIData: mospi([]) });
-    await expect(officialFetchers["mospi-cpi"](NOW)).rejects.toThrow("not found");
+    await expect(run("mospi-cpi", NOW)).rejects.toThrow("not found");
     mockFetch({ getCPIData: mospi([cpiRow("November", "Combined", "110.43")]) });
-    await expect(officialFetchers["mospi-cpi"](NOW)).rejects.toThrow("plausible range");
+    await expect(run("mospi-cpi", NOW)).rejects.toThrow("plausible range");
   });
 
   it("reads the latest IIP growth whatever the row order", async () => {
@@ -93,7 +137,7 @@ describe("MoSPI", () => {
       base_year: "2022-23", year: 2026, month, type: "General", category: "General", sub_category: "", index: "117.8", growth_rate,
     });
     mockFetch({ getIipData: mospi([iip("October", "14.2"), iip("November", "2.8"), iip("January", "4.1")]) });
-    expect(await officialFetchers["mospi-iip"](NOW)).toMatchObject({ value: "2.8", asOf: "Nov 2026, MoSPI (2022-23 base)" });
+    expect(await run("mospi-iip", NOW)).toMatchObject({ value: "2.8", asOf: "Nov 2026, MoSPI (2022-23 base)" });
   });
 
   it("reads constant-price GDP growth of the latest quarter", async () => {
@@ -102,30 +146,39 @@ describe("MoSPI", () => {
       revision: null, quarter, current_price: "10.3", constant_price, unit: "%",
     });
     mockFetch({ getNASData: mospi([gdp("2026-27", "Q1", "7.8"), gdp("2026-27", "Q2", null), gdp("2025-26", "Q4", "7.1")]) });
-    expect(await officialFetchers["mospi-gdp"]()).toMatchObject({ value: "7.8", asOf: "Q1 FY2026-27, NSO quarterly estimate" });
+    expect(await run("mospi-gdp")).toMatchObject({ value: "7.8", asOf: "Q1 FY2026-27, NSO quarterly estimate" });
   });
 
   it("rejects an answer that isn't the documented JSON", async () => {
     mockFetch({ getNASData: "<html>Maintenance</html>" });
-    await expect(officialFetchers["mospi-gdp"]()).rejects.toThrow("did not answer with JSON");
+    await expect(run("mospi-gdp")).rejects.toThrow("did not answer with JSON");
     mockFetch({ getNASData: { statusCode: false, message: "Invalid request body" } });
-    await expect(officialFetchers["mospi-gdp"]()).rejects.toThrow("unexpected format");
+    await expect(run("mospi-gdp")).rejects.toThrow("unexpected format");
   });
 });
 
 describe("IMF", () => {
-  const body = { values: { NGDP_RPCH: { IND: { "2025": 7.8, "2026": 7, "2027": 7.1 } } } };
+  // Cut down from the live answer: years and values are linked by position.
+  const body = {
+    meta: {},
+    data: {
+      dataSets: [{ structure: 0, action: "Replace", series: { "0:0:0": { attributes: [0], observations: { "0": ["7.818816"], "1": ["7.011559"], "2": ["7.115083"] } } } }],
+      structures: [{ dimensions: { series: [], observation: [{ id: "TIME_PERIOD", values: [{ value: "2025" }, { value: "2026" }, { value: "2027" }] }] } }],
+    },
+  };
 
   it("uses the current Indian fiscal year", async () => {
-    mockFetch({ NGDP_RPCH: body });
-    expect(await officialFetchers["imf-gdp-forecast"](NOW)).toMatchObject({ value: "7.0", asOf: "IMF WEO, FY2026-27 projection" });
-    expect((await officialFetchers["imf-gdp-forecast"](new Date("2027-03-31T00:00:00Z"))).value).toBe("7.0");
-    expect((await officialFetchers["imf-gdp-forecast"](new Date("2027-04-01T00:00:00Z"))).value).toBe("7.1");
+    mockFetch({ "api.imf.org": body });
+    expect(await run("imf-gdp-forecast")).toMatchObject({ value: "7.0", asOf: "IMF WEO, FY2026-27 projection" });
+    expect((await run("imf-gdp-forecast", new Date("2027-03-31T00:00:00Z")))?.value).toBe("7.0");
+    expect((await run("imf-gdp-forecast", new Date("2027-04-01T00:00:00Z")))?.value).toBe("7.1");
   });
 
-  it("fails when India is missing", async () => {
-    mockFetch({ NGDP_RPCH: { values: {} } });
-    await expect(officialFetchers["imf-gdp-forecast"](NOW)).rejects.toThrow("not found");
+  it("fails when the year or the documented format is missing", async () => {
+    mockFetch({ "api.imf.org": body });
+    await expect(run("imf-gdp-forecast", new Date("2030-06-01T00:00:00Z"))).rejects.toThrow("not found");
+    mockFetch({ "api.imf.org": { data: { dataSets: [] } } });
+    await expect(run("imf-gdp-forecast")).rejects.toThrow("unexpected format");
   });
 });
 
@@ -144,6 +197,12 @@ describe("RBI homepage", () => {
     expect(parseReserveRatio(html, "SLR").value).toBe("18.00");
     expect(() => parseReserveRatio("CRR : 45.00%", "CRR")).toThrow("plausible range");
     expect(() => parseReserveRatio("<p>Maintenance</p>", "SLR")).toThrow("not found");
+  });
+
+  it("reads the 91-day T-bill cut-off, not a longer one", () => {
+    const bills = table(row("91 day T-bills", ": 6.0870%*"), row("182 day T-bills", ": 6.6192%*"));
+    expect(parseTbill91(bills).value).toBe("6.09");
+    expect(() => parseTbill91(bills.replace("91 day", "364 day"))).toThrow("not found");
   });
 
   it("reads the yield of the bond closest to ten years", () => {
@@ -219,7 +278,7 @@ describe("RBI press releases", () => {
       "prid=64146": moneyMarket("December 07, 2026"),
       "BS_PressReleaseDisplay.aspx": list,
     });
-    expect(await officialFetchers["rbi-wacr"]()).toMatchObject({ value: "5.57", asOf: expect.stringContaining("December 07") });
+    expect(await run("rbi-wacr")).toMatchObject({ value: "5.57", asOf: expect.stringContaining("December 07") });
   });
 
   it("reads reserves, credit and M3 from the weekly supplement", () => {
@@ -237,13 +296,184 @@ describe("RBI press releases", () => {
 
   it("shares requests between cards that read the same page", async () => {
     const mock = mockFetch({ "prid=64124": wss, "BS_PressReleaseDisplay.aspx": list });
-    const values = await Promise.all((["rbi-fx-reserves", "rbi-credit", "rbi-m3"] as const).map((tag) => runFetcher(tag)));
+    const client = new SourceClient();
+    const values = await Promise.all((["rbi-fx-reserves", "rbi-credit", "rbi-m3"] as const).map((tag) => runFetcher(tag, new SourceReader(client))));
     expect(values.map((v) => v?.value)).toEqual(["700.87", "19.4", "15.6"]);
     expect(mock).toHaveBeenCalledTimes(2);
   });
 
-  it("says so when RBI has listed no release yet this month", async () => {
+  const yearList = (year: number) => `hdnYear=${year}&hdnMonth=0`;
+  const page = (links: string) => `<form><input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="a+b/c=" />${links}</form>`;
+
+  it("uses last year's archive in the first days of January", async () => {
+    const mock = mockFetch({ "prid=64152": moneyMarket("December 08, 2026"), [yearList(2026)]: page(list), "BS_PressReleaseDisplay.aspx": page("") });
+    // 1 January in India, still 31 December in UTC.
+    expect(await run("rbi-laf", new Date("2026-12-31T20:00:00Z"))).toMatchObject({ asOf: expect.stringContaining("December 08, 2026") });
+    expect(String(mock.mock.calls[1]?.[1]?.body)).toContain("__VIEWSTATE=a%2Bb%2Fc%3D");
+    expect(mock).toHaveBeenCalledTimes(3);
+  });
+
+  it("uses this year's archive in other months, then last year's", async () => {
+    mockFetch({ "prid=64152": moneyMarket("December 08, 2026"), [yearList(2027)]: page(""), [yearList(2026)]: page(list), "BS_PressReleaseDisplay.aspx": page("") });
+    expect(await run("rbi-laf", new Date("2027-02-01T03:00:00Z"))).toMatchObject({ value: "0.28" });
+  });
+
+  it("passes over a release that can't be parsed", async () => {
+    mockFetch({ "prid=64152": "<p>Corrigendum</p>", "prid=64146": moneyMarket("December 07, 2026"), "BS_PressReleaseDisplay.aspx": list });
+    expect(await run("rbi-laf")).toMatchObject({ asOf: expect.stringContaining("December 07") });
+  });
+
+  it("fails rather than go back when RBI doesn't serve the newest release", async () => {
+    mockFetch({ "prid=64152": new Response("", { status: 502 }), "prid=64146": moneyMarket("December 07, 2026"), "BS_PressReleaseDisplay.aspx": list });
+    await expect(run("rbi-laf")).rejects.toThrow("RBI answered HTTP 502");
+  });
+
+  it("reports the parse error when no recent release is readable", async () => {
+    mockFetch({ "prid=": "<p>New layout</p>", "hdnYear=": page(""), "BS_PressReleaseDisplay.aspx": list });
+    await expect(run("rbi-laf")).rejects.toThrow("Net liquidity (₹ crore) was not found");
+  });
+
+  it("says so when RBI has no release of the kind at all", async () => {
     mockFetch({ "BS_PressReleaseDisplay.aspx": "<html></html>" });
-    await expect(officialFetchers["rbi-laf"]()).rejects.toThrow("not listed a Money Market Operations release yet");
+    await expect(run("rbi-laf")).rejects.toThrow("archive lists no Money Market Operations release");
+  });
+
+  it("reads the MPC's projections in each of its wordings", () => {
+    const december =
+      "Resolution of the Monetary Policy Committee December 2 to 4, 2026 real GDP growth for 2026-27 is projected at 7.5 per cent, Q3 at 7.5 per cent. " +
+      "Real GDP growth for Q1:2027-28 is projected at 7.2 per cent. CPI inflation for 2026-27 is projected to be 5.3 per cent with Q3 at 6.3 per cent. Core inflation is projected at 4.3 per cent for 2026-27.";
+    expect(parseProjection(december, "gdp")).toMatchObject({ value: "7.5", asOf: "FY2026-27, RBI MPC, December 2 to 4, 2026" });
+    expect(parseProjection(december, "cpi").value).toBe("5.3");
+    expect(parseProjection("CPI inflation is projected to be 5.2 per cent for 2026-27 with Q2 at 4.9 per cent", "cpi").value).toBe("5.2");
+    expect(parseProjection("CPI inflation for 2026-27 is projected to be at 5.1 per cent with Q1 at 4.2 per cent", "cpi").value).toBe("5.1");
+    expect(() => parseProjection("Core CPI inflation is projected at 4.3 per cent for 2026-27", "cpi")).toThrow("not found");
+  });
+
+  it("reads the GNPA ratio, or nothing when the statement doesn't quote it", () => {
+    const text = "improved further (GNPA ratio at 1.52 per cent in September 2026 vis-à-vis 2.05 per cent in September 2025)";
+    expect(parseGnpa(text)).toMatchObject({ value: "1.52", asOf: "September 2026, RBI Governor's Statement" });
+    expect(parseGnpa("improved GNPA ratios of NBFCs")).toBeNull();
+  });
+
+  it("reads total corporate sales growth, not one sector's", () => {
+    const q2 =
+      "Highlights Sales At aggregate level, sales growth of listed private non-financial companies strengthened further to 21.9 per cent (y-o-y) during Q2:2026-27 from 19.4 per cent in the previous quarter. " +
+      "Sales of 1,858 listed private manufacturing companies grew by 25.2 per cent (y-o-y) during Q2:2026-27";
+    const q4 = "Highlights Sales At aggregate level, listed private non-financial companies continued to record a double-digit sales growth of 13.9 per cent (y-o-y) during Q4:2025-26";
+    expect(parseCorporateSales(q2)).toMatchObject({ value: "21.9", asOf: "Q2 FY2026-27, RBI" });
+    expect(parseCorporateSales(q4)).toMatchObject({ value: "13.9", asOf: "Q4 FY2025-26, RBI" });
+    expect(() => parseCorporateSales(q2.replace("At aggregate level, ", ""))).toThrow("not found");
+  });
+
+  it("shows a current account deficit as negative", () => {
+    const text = "India’s current account deficit stood at US$ 19.2 billion (2.0 per cent of GDP) in Q2:2026-27 as compared to US$ 18.8 billion (2.1 per cent of GDP) in Q2:2025-26";
+    expect(parseCurrentAccount(text)).toMatchObject({ value: "-2.0", asOf: "Q2 FY2026-27, RBI Balance of Payments" });
+    expect(parseCurrentAccount(text.replace("deficit", "surplus")).value).toBe("2.0");
+  });
+
+  it("reads the one-year median of the latest survey round", () => {
+    const survey =
+      "<td>Table 3: Household Inflation Expectations &ndash; Current Perception</td>" +
+      table(
+        row("Sep-26", "8.9", "0.09", "8.4", "0.13", "10.0", "0.10", "9.9", "0.14", "9.7", "0.12", "10.0", "0.20"),
+        row("Nov-26", "9.0", "0.09", "8.4", "0.13", "10.1", "0.10", "10.0", "0.14", "9.8", "0.12", "10.2", "0.21"),
+      );
+    expect(parseHouseholdExpectations(survey)).toMatchObject({ value: "10.2", asOf: "Nov 2026 survey round, RBI" });
+    expect(() => parseHouseholdExpectations("<p>Table 3</p>")).toThrow("not found");
+  });
+});
+
+describe("formFields", () => {
+  it("collects hidden fields and the choice in each list", () => {
+    const html =
+      '<input type="hidden" name="a" value="x&quot;y" /><input type="hidden" name="b" /><input type="text" name="c" value="1" />' +
+      '<select name="d"><option value="1">1</option><option selected="selected" value="2">2</option></select><select name="e"><option value="9">9</option></select>';
+    expect(formFields(html)).toEqual({ a: 'x"y', b: "", d: "2", e: "9" });
+  });
+});
+
+describe("NSDL", () => {
+  const report = (year: number) =>
+    `<form><select name="ddl"><option selected="selected" value="2002">2002</option></select></form>Monthly FPI Net Investments (Calendar Year - ${year}) INR Crores` +
+    table(
+      row("July", "20200", "29212", "-13584", "3033", "166", "61", "22", "-35", "0", "952", "4", "40031"),
+      row("September", "-35861", "-5247", "-5049", "-10431", "-2078", "247", "1", "99", "0", "-125", "0", "-58443"),
+      row("November", "156489", "4745", "-3921", "7623", "-84", "614", "23", "-3", "0", "78", "-9", "165555"),
+      row("December **", "39027", "2162", "-1553", "-3799", "101", "1543", "-33", "-5", "0", "146", "0", "37589"),
+    );
+
+  it("reads the total of the last full month, with its sign", async () => {
+    const mock = mockFetch({ "ddl=2026": report(2026), "fpi.nsdl.co.in": report(2002) });
+    expect(await run("nsdl-fpi", new Date("2026-12-20T00:00:00Z"))).toMatchObject({ value: "+1,65,555", asOf: "NSDL, Nov 2026 (all segments)" });
+    expect((await run("nsdl-fpi", new Date("2026-10-06T00:00:00Z")))?.value).toBe("-58,443");
+    // January asks for the year before.
+    expect((await run("nsdl-fpi", new Date("2027-01-05T00:00:00Z")))?.value).toBe("+37,589");
+    expect(mock).toHaveBeenCalledTimes(6);
+  });
+
+  it("rejects another year's report and columns that don't add up", async () => {
+    mockFetch({ "fpi.nsdl.co.in": report(2002) });
+    await expect(run("nsdl-fpi")).rejects.toThrow("did not show 2026");
+    mockFetch({ "fpi.nsdl.co.in": report(2026).replace("156489", "56489") });
+    await expect(run("nsdl-fpi", new Date("2026-12-20T00:00:00Z"))).rejects.toThrow("don't add up");
+  });
+});
+
+describe("PIB", () => {
+  const list = (ministry: string, ...releases: Array<[number, string]>) =>
+    `<select name="ctl00$ContentPlaceHolder1$ddlMinistry"><option value="0">All</option><option selected="selected" value="${ministry}">x</option></select>` +
+    releases.map(([id, title]) => `<a href="/PressReleasePage.aspx?PRID=${id}">${title}</a>`).join("");
+  const month = (m: number) => `ddlMonth=${m}&`;
+  const trade = (name: string) =>
+    `Merchandise exports during ${name} 2026 were US$ 42.08 Billion as compared to US$ 37.85 Billion. Merchandise imports during ${name} 2026 were US$ 91.71 Billion as compared to US$ 62.97 Billion.`;
+  const tradeTitle = "The cumulative exports (merchandise & services) during April-November 2026-27 are estimated at US$ 645.07 Billion";
+
+  it("reads the trade deficit from last month's releases until this month's is out", async () => {
+    mockFetch({
+      "PRID=2349456": trade("November"),
+      [month(1)]: list("16"),
+      [month(12)]: list("16", [2356391, "India’s Electronics Exports Surge"], [2349456, tradeTitle]),
+      "allRel.aspx": list("0"),
+    });
+    expect(await run("pib-trade-deficit", new Date("2027-01-02T00:00:00Z"))).toMatchObject({ value: "49.63", asOf: "November 2026, Commerce Ministry (provisional)" });
+  });
+
+  it("fails when exports and imports are for different months, or no release is listed", async () => {
+    const mixed = trade("November").replace("imports during November", "imports during October");
+    mockFetch({ "PRID=": mixed, "ddlMonth=": list("16", [1, tradeTitle]), "allRel.aspx": list("0") });
+    await expect(run("pib-trade-deficit")).rejects.toThrow("different months");
+    mockFetch({ "ddlMonth=": list("16"), "allRel.aspx": list("0") });
+    await expect(run("pib-trade-deficit")).rejects.toThrow("no monthly trade release");
+    mockFetch({ "allRel.aspx": list("0") });
+    await expect(run("pib-trade-deficit")).rejects.toThrow("did not accept the filter");
+  });
+
+  it("finds this year's sown area whichever columns the report has", async () => {
+    const read = async (total: string, title: string) => {
+      mockFetch({ "PRID=": `Kharif ${total} Rice`, "ddlMonth=": list("27", [1, title]), "allRel.aspx": list("0") });
+      return run("pib-kharif-area", new Date("2026-08-01T00:00:00Z"));
+    };
+    expect(await read("Grand Total 1104.46 1086.31 1104.00 -17.69", "All India Kharif Area Coverage Stands at 1086.31 Lakh Hectares as on 4 September 2026"))
+      .toMatchObject({ value: "1,086.31", asOf: "Agriculture Ministry, 4 September 2026" });
+    expect((await read("Total 1104.46 1134.27 531.25 632.69 -101.44 549.36 -18.11", "Progress of area coverage under Kharif crops as on 10.07.2026"))?.value).toBe("531.25");
+    await expect(read("Total 1104.46 1086.31 1104.00 -27.69", "Progress of area coverage under Kharif crops as on 10.07.2026")).rejects.toThrow("doesn't add up");
+  });
+
+  it("reads the forecast for the country, and refuses two different ones", async () => {
+    const title = "Updated Long Range Forecast for the Southwest Monsoon Seasonal Rainfall during June–September, 2026";
+    const text = "Posted On: 29 MAY 2026 10:43AM rainfall for the country is likely to be 90% of the Long Period Average (LPA) with a model error of ± 4%. Normal 96 -104% of LPA";
+    const read = (body: string) => {
+      mockFetch({ "PRID=": body, "ddlMonth=": list("67", [1, title]), "allRel.aspx": list("0") });
+      return run("pib-monsoon-forecast", new Date("2026-06-10T00:00:00Z"));
+    };
+    expect(await read(text)).toMatchObject({ value: "90", asOf: "IMD forecast, 29 May 2026" });
+    await expect(read(`${text} 94% of LPA with a model error of 8%`)).rejects.toThrow("more than one");
+  });
+
+  it("asks for nothing outside the season", async () => {
+    const mock = mockFetch({});
+    expect(await run("pib-kharif-area")).toBeNull();
+    expect(await run("pib-monsoon-forecast")).toBeNull();
+    expect(mock).not.toHaveBeenCalled();
   });
 });

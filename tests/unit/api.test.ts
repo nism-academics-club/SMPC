@@ -16,10 +16,9 @@ describe("GET /api/indicators", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as { indicators: Array<{ id: string; value: string; historyCount: number }> };
     expect(body.indicators.map((i) => i.id)).toEqual(indicators.map((i) => i.id));
-    for (const i of body.indicators) {
-      expect(i.value, i.id).not.toBe("N/A");
-      expect(i.historyCount, i.id).toBeGreaterThan(0);
-    }
+    // Cards added after data/history.json was made have no value until the first refresh.
+    for (const i of body.indicators) expect(i.value === "N/A", i.id).toBe(i.historyCount === 0);
+    expect(body.indicators.filter((i) => i.historyCount > 0)).toHaveLength(23);
   });
 });
 

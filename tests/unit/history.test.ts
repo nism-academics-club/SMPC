@@ -67,9 +67,9 @@ describe("history without a database", () => {
 });
 
 describe("seed data", () => {
-  it("has history for every indicator card", () => {
-    const store = seed as Record<string, unknown[]>;
-    for (const i of indicators) expect(store[i.id], i.id).toBeDefined();
+  it("has history only for cards on the board", () => {
+    const ids = indicators.map((i) => i.id);
+    for (const id of Object.keys(seed)) expect(ids).toContain(id);
   });
 
   it("has no history for indicators that don't exist", () => {

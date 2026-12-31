@@ -9,8 +9,8 @@ import { indicators } from "@/lib/indicators";
 import { failedResults, getRecentRuns } from "@/lib/refresh";
 import { AUTO_STALE_HOURS, indicatorStatuses, runOutcome, type IndicatorStatus } from "@/lib/refresh-status";
 
-// "Run refresh now" runs inside this route, and slow sources can take 15 seconds.
-export const maxDuration = 60;
+// "Run refresh now" runs inside this route, and retries of slow sources can take minutes.
+export const maxDuration = 180;
 
 // Enough to look back a month at two runs a day.
 const RUNS_READ = 60;
@@ -59,7 +59,7 @@ function RunRow({ run, now }: { run: RefreshRunRow; now: Date }) {
         <span className={outcome.ok ? good : bad}>{outcome.text}</span>
       </div>
       {failedResults(run.results).map((r) => (
-        <p key={r.id} className="mt-1 wrap-anywhere text-fg-muted/85">{labelOf.get(r.id) ?? r.id}: {r.error}</p>
+        <p key={r.id} className="mt-1 wrap-anywhere text-fg-muted/85">{labelOf.get(r.id) ?? r.id}: {r.error}{(r.attempts ?? 1) > 1 && ` (after ${r.attempts} attempts)`}</p>
       ))}
     </li>
   );
