@@ -8,10 +8,11 @@
 import nextEnv from "@next/env";
 import path from "node:path";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
 import { setPassword } from "../lib/admin-auth";
 import * as schema from "../lib/db/schema";
+import { pgConnectionString } from "../lib/db/url";
 
 nextEnv.loadEnvConfig(path.join(import.meta.dirname, ".."));
 
@@ -22,8 +23,8 @@ if (!url || !ADMIN_ID || !ADMIN_PASSWORD) {
   process.exit(1);
 }
 
-const client = postgres(url, { prepare: false, max: 1 });
-const db = Object.assign(drizzle(client, { schema }), { $client: client });
+const client = new Pool({ connectionString: pgConnectionString(url), max: 1 });
+const db = drizzle(client, { schema });
 try {
   await setPassword(ADMIN_ID, ADMIN_PASSWORD, db);
   const [user] = await db.select().from(schema.adminUsers).where(eq(schema.adminUsers.loginId, ADMIN_ID));
