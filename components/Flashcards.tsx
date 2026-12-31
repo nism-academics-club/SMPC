@@ -291,7 +291,7 @@ export function Flashcards({ initial = [] }: { initial?: IndicatorView[] }) {
 
         <p className="mt-10 text-xs text-fg-muted/70">
           Disclaimer: Student academic simulation. Automatic values come from public
-          RBI, MoSPI, IMF, FRED and ECB data. Other values are logged by committee members
+          RBI, MoSPI, IMF, US and ECB data. Other values are logged by committee members
           from the primary releases. Not investment advice.
         </p>
       </div>

@@ -218,7 +218,9 @@ The board has 39 indicators under nine headings, defined in [lib/indicators.ts](
 | IMD Monsoon Forecast | IMD's forecasts on PIB, April to June only |
 | IMF India GDP Growth Forecast | IMF data API (`api.imf.org`), current fiscal year |
 | USD/INR, US Dollar Index | ECB reference rates via Frankfurter; the index is computed with ICE's formula |
-| US 10-Year Yield, Fed Funds Rate, Brent | FRED series `DGS10`, `DFF` and `DCOILBRENTEU` |
+| US 10-Year Yield | US Treasury, daily par yield curve |
+| Fed Funds Rate | New York Fed, effective rate (EFFR) |
+| Brent | FRED series `DCOILBRENTEU`. FRED drops connections from Vercel; set `FRED_API_KEY` to use its API instead |
 | Real Policy Rate, WACR - Repo Spread, Term Spread | Computed from the other cards at the end of each run ([lib/computed-indicators.ts](lib/computed-indicators.ts)) |
 
 RBI relaunched `www.rbi.org.in` on 1 January 2027 (India time) and its old `/Scripts/...` addresses stopped working. The RBI fetchers read the data that each page of the new site carries for its own use ([lib/rbi-site.ts](lib/rbi-site.ts)). When a page comes without its list, they ask `services.rbi.org.in`, where the site itself gets the data. If that is down too, the RBI cards keep their last values until a later refresh.
@@ -226,12 +228,12 @@ RBI relaunched `www.rbi.org.in` on 1 January 2027 (India time) and its old `/Scr
 How a run copes with trouble:
 
 - **One failure stays one failure.** Each card is fetched on its own. If its source can't be reached, the number isn't there or it is outside a plausible range, that card keeps its last value.
-- **Retries.** A timeout, network error HTTP 408, 429 or 5xx answer, or a gateway's HTML 400 page is tried again after 1 second and then 4 seconds. The number of attempts is saved with the run. See [lib/source-client.ts](lib/source-client.ts), which also fetches each page once per run and sends a site at most three requests at a time.
+- **Retries.** A timeout, network error or HTTP 408, 429 or 5xx answer is tried again after 1 second and then 4 seconds. MoSPI's gateway refuses about half of all GDP requests with an HTML 400 page, so those get up to eight quick attempts. The number of attempts is saved with the run. See [lib/source-client.ts](lib/source-client.ts), which also fetches each page once per run and sends a site at most three requests at a time.
 - **Time.** A run usually takes under a minute. A card gets at most two minutes, and the server allows a run three (`maxDuration`), which Vercel permits on every plan with Fluid compute, the default for new projects.
 - **RBI releases.** The newest release of each kind is found with RBI's own search, so it doesn't matter when the month began. A release that can't be parsed is passed over for the one before it.
 - **Out of season.** The sowing and monsoon cards aren't touched outside their months, so the last figure or a later one logged by hand stays.
 
-[vercel.json](vercel.json) schedules `/api/refresh` twice a day: 01:30 UTC (07:00 IST, after FRED posts the previous day's yield) and 15:30 UTC (21:00 IST, after the ECB fixing). Each run appends a row only when a value changed; otherwise it stamps the latest row with the check time. These are two separate daily jobs, so they work on Vercel's Hobby plan, which allows each job to run once a day and may fire it any time within the scheduled hour.
+[vercel.json](vercel.json) schedules `/api/refresh` twice a day: 01:30 UTC (07:00 IST, after the US Treasury posts the previous day's yield) and 15:30 UTC (21:00 IST, after the ECB fixing). Each run appends a row only when a value changed; otherwise it stamps the latest row with the check time. These are two separate daily jobs, so they work on Vercel's Hobby plan, which allows each job to run once a day and may fire it any time within the scheduled hour.
 
 The other 4 cards are logged by committee members:
 
@@ -378,6 +380,7 @@ A new table must be added to the lists in `scripts/backup.sh` and `scripts/resto
 | `ADMIN_SECRET` | Vercel, and with whoever logs values | Random string for `/api/admin/*` |
 | `SUPABASE_URL` | Vercel | Project URL, `https://<ref>.supabase.co`, for photo and PDF uploads |
 | `SUPABASE_SECRET_KEY` | Vercel | Supabase secret key, for photo and PDF uploads. Server only |
+| `FRED_API_KEY` | Vercel, optional | Free key from [FRED](https://fred.stlouisfed.org/docs/api/api_key.html), for the Brent card |
 | `ADMIN_ID`, `ADMIN_PASSWORD` | Vercel, until the first sign-in | Create the first `/admin` account |
 | `NEXT_PUBLIC_SITE_URL` | Vercel, optional | Public URL for canonical links, sitemap and share images; defaults to the Vercel production domain |
 | `TEST_DATABASE_URL` | Local or CI only, optional | Disposable database for the database tests |

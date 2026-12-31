@@ -6,6 +6,13 @@
 const REQUEST_TIMEOUT_MS = 25_000;
 /** Waits before the second and third attempt. */
 const RETRY_DELAYS_MS = [1_000, 4_000];
+/**
+ * MoSPI's address leads to several servers, one of which refuses every GDP
+ * request with an HTML 400 page. About half of the attempts land on it, so
+ * it takes more of them, but no long wait.
+ */
+const GATEWAY_ATTEMPTS = 8;
+const GATEWAY_DELAY_MS = 300;
 /** RBI's site stops answering when it gets many requests at once. */
 const REQUESTS_PER_HOST = 3;
 const RETRY_STATUS = new Set([408, 429, 500, 502, 503, 504]);
@@ -46,8 +53,9 @@ export class SourceClient {
   private async withRetries(source: string, url: string, body?: string): Promise<Outcome> {
     for (let attempts = 1; ; attempts++) {
       const result = await this.inTurn(new URL(url).host, () => attempt(source, url, body));
-      const delay = this.retryDelays[attempts - 1];
-      if ("body" in result || !result.retry || delay === undefined) return { ...result, attempts };
+      if ("body" in result || !result.retry) return { ...result, attempts };
+      const delay = result.retry === "gateway" ? (attempts < GATEWAY_ATTEMPTS ? GATEWAY_DELAY_MS : undefined) : this.retryDelays[attempts - 1];
+      if (delay === undefined) return { ...result, attempts };
       await new Promise((resolve) => setTimeout(resolve, delay));
     }
   }
@@ -68,7 +76,7 @@ export class SourceClient {
   }
 }
 
-async function attempt(source: string, url: string, body?: string): Promise<{ body: string } | { error: unknown; retry: boolean }> {
+async function attempt(source: string, url: string, body?: string): Promise<{ body: string } | { error: unknown; retry: boolean | "gateway" }> {
   try {
     const res = await fetch(url, {
       cache: "no-store",
@@ -82,9 +90,9 @@ async function attempt(source: string, url: string, body?: string): Promise<{ bo
       if (/<title>Request Rejected<\/title>/i.test(text)) return { error: new Error(`${source} refused the request`), retry: false };
       return { body: text };
     }
-    // MoSPI's gateway now and then refuses a valid request with an HTML 400 page. Its API's own refusals are JSON.
+    // MoSPI's API sends its own refusals as JSON, so an HTML page is from the gateway in front of it.
     const gatewayRefusal = res.status === 400 && Boolean(res.headers.get("content-type")?.includes("text/html"));
-    return { error: new Error(`${source} answered HTTP ${res.status}`), retry: gatewayRefusal || RETRY_STATUS.has(res.status) };
+    return { error: new Error(`${source} answered HTTP ${res.status}`), retry: gatewayRefusal ? "gateway" : RETRY_STATUS.has(res.status) };
   } catch (e) {
     const timedOut = e instanceof Error && e.name === "TimeoutError";
     return { error: timedOut ? new Error(`${source} did not answer within ${REQUEST_TIMEOUT_MS / 1000} seconds`) : e, retry: true };
