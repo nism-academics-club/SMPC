@@ -5,7 +5,7 @@
  */
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { ROLE_KEYS, type RoleKey } from "@/lib/roles";
+import { NEW_BATCH_ROLE_KEYS, type RoleKey } from "@/lib/roles";
 
 const url = process.env.TEST_DATABASE_URL;
 const T = "__vitest__";
@@ -50,14 +50,14 @@ describe.skipIf(!url)("admin data against Postgres", async () => {
   });
 
   const people = (tag: string) =>
-    ROLE_KEYS.map((roleKey, i) => ({ name: `${tag}${i + 1}`, photo: "/members/x.jpeg", roleKey: roleKey as RoleKey }));
+    NEW_BATCH_ROLE_KEYS.map((roleKey, i) => ({ name: `${tag}${i + 1}`, photo: "/members/x.jpeg", roleKey: roleKey as RoleKey }));
 
   it("keeps old batches, member order and every role change", async () => {
     const first = await committee.createBatch({ label: `${T}A`, session: { year: 2099, month: 2 }, members: people("a") }, T);
     let batch = (await committee.getBatches()).find((b) => b.id === first)!;
     expect(batch.isCurrent).toBe(true);
     const ids = batch.members.map((m) => m.id);
-    const swapped: RoleKey[] = ["chief-economist", "deputy-governor", "governor", "external-markets", "external-rural", "research-coordinator"];
+    const swapped: RoleKey[] = ["chief-economist", "deputy-governor", "governor", "external-markets", "external-rural", "external-employment"];
     const roles = (keys: readonly RoleKey[]) => ids.map((memberId, i) => ({ memberId, roleKey: keys[i]! }));
 
     await committee.changeRoles({ batchId: first, session: { year: 2099, month: 4 }, roles: roles(swapped) }, T);
@@ -72,6 +72,11 @@ describe.skipIf(!url)("admin data against Postgres", async () => {
     ).rejects.toThrow("already saved");
     await expect(
       committee.changeRoles({ batchId: first, session: { year: 2099, month: 6 }, roles: roles(Array(6).fill("governor")) }, T),
+    ).rejects.toThrow("exactly one member");
+
+    const retired: RoleKey[] = [...swapped.slice(0, 5), "research-coordinator"];
+    await expect(
+      committee.changeRoles({ batchId: first, session: { year: 2099, month: 6 }, roles: roles(retired) }, T),
     ).rejects.toThrow("exactly one member");
 
     // Filling in an earlier session is history only; the later roles stay current.
@@ -89,6 +94,24 @@ describe.skipIf(!url)("admin data against Postgres", async () => {
     await expect(
       committee.createBatch({ label: `${T}B`, session: { year: 2099, month: 8 }, members: people("c") }, T),
     ).rejects.toThrow("already has this name");
+  });
+
+  it("lets a batch that has the retired coordinator role keep it, and not take the new one", async () => {
+    const old: RoleKey[] = [...NEW_BATCH_ROLE_KEYS.slice(0, 5), "research-coordinator"];
+    const input = { label: `${T}Old`, session: { year: 2099, month: 2 }, members: people("o").map((p, i) => ({ ...p, roleKey: old[i]! })) };
+    await expect(committee.createBatch(input, T)).rejects.toThrow("exactly one member");
+    const id = await committee.createBatch(input, T, db, old); // as the seed does
+    const load = async () => (await committee.getBatches()).find((b) => b.id === id)!;
+    const members = (await load()).members;
+    const save = (keys: RoleKey[]) =>
+      committee.changeRoles(
+        { batchId: id, session: { year: 2099, month: 4 }, roles: members.map((m, i) => ({ memberId: m.id, roleKey: keys[i]! })) },
+        T,
+      );
+    const rest = NEW_BATCH_ROLE_KEYS.slice(1, 5);
+    await expect(save(["external-employment", ...rest, "governor"])).rejects.toThrow("exactly one member");
+    await save(["research-coordinator", ...rest, "governor"]);
+    expect((await load()).members.map((m) => m.roleKey)).toEqual(["research-coordinator", ...rest, "governor"]);
   });
 
   it("creates, updates and guards meetings", async () => {

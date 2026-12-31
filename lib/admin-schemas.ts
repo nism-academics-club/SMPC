@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { DECISIONS, MEETING_STATUSES, STANCES, VOTES } from "./meetings";
-import { ROLE_KEYS } from "./roles";
+import { NEW_BATCH_ROLE_KEYS, ROLE_KEYS } from "./roles";
 import { SESSION_MONTHS } from "./sessions";
 
 const text = (label: string, max: number) =>
@@ -36,7 +36,7 @@ export const memberInput = z.object({ id, ...memberFields });
 export const newBatchInput = z.object({
   label: batchLabel,
   session,
-  members: z.array(z.object({ ...memberFields, roleKey: z.enum(ROLE_KEYS) })).length(6, "A batch has six members."),
+  members: z.array(z.object({ ...memberFields, roleKey: z.enum(NEW_BATCH_ROLE_KEYS) })).length(6, "A batch has six members."),
 });
 export const roleChangeInput = z.object({
   batchId: id,

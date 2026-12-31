@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createBatchAction } from "@/app/admin/actions";
-import { ROLE_KEYS, type RoleKey } from "@/lib/roles";
+import { NEW_BATCH_ROLE_KEYS } from "@/lib/roles";
 import type { PolicySession } from "@/lib/sessions";
 import { MemberFields, type MemberDraft } from "./MemberFields";
 import { RoleSelect, swapRole } from "./RoleSelect";
@@ -17,8 +17,8 @@ export function BatchForm({ defaultSession }: { defaultSession: PolicySession })
   const router = useRouter();
   const [label, setLabel] = useState("");
   const [session, setSession] = useState(defaultSession);
-  const [people, setPeople] = useState<MemberDraft[]>(ROLE_KEYS.map(() => emptyMember));
-  const [roles, setRoles] = useState<RoleKey[]>([...ROLE_KEYS]);
+  const [people, setPeople] = useState<MemberDraft[]>(NEW_BATCH_ROLE_KEYS.map(() => emptyMember));
+  const [roles, setRoles] = useState([...NEW_BATCH_ROLE_KEYS]);
   const [uploads, setUploads] = useState(0);
   const { pending, status, run } = useSave();
 
@@ -42,7 +42,7 @@ export function BatchForm({ defaultSession }: { defaultSession: PolicySession })
           <legend className="sr-only">Member {i + 1}</legend>
           <h2 aria-hidden className="mb-4 font-display text-lg text-fg">Member {i + 1}</h2>
           <div className="space-y-4">
-            <RoleSelect label="Role" value={roles[i]!} onChange={(r) => setRoles((prev) => swapRole(prev, i, r))} />
+            <RoleSelect label="Role" value={roles[i]!} options={NEW_BATCH_ROLE_KEYS} onChange={(r) => setRoles((prev) => swapRole(prev, i, r))} />
             <MemberFields
               value={p}
               onChange={(patch) => setPeople((all) => all.map((x, j) => (j === i ? { ...x, ...patch } : x)))}

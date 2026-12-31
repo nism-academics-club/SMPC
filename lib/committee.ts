@@ -5,7 +5,7 @@ import { UserError } from "./errors";
 import { DatabaseNotConfiguredError } from "./history";
 import { foundingBatch, foundingMembers, type Member } from "./members";
 import type { MemberVote } from "./meetings";
-import { getRole, ROLE_KEYS, type RoleKey } from "./roles";
+import { batchRoleKeys, getRole, NEW_BATCH_ROLE_KEYS, type RoleKey } from "./roles";
 import { compareSessions, type PolicySession } from "./sessions";
 
 type RoleText = Pick<Member, "roleKey" | "role" | "rbiEquivalent" | "focus" | "bio">;
@@ -35,7 +35,7 @@ export type Batch = {
 
 function roleText(key: string): RoleText {
   const r = getRole(key);
-  if (!r) throw new UserError("Choose one of the six roles.");
+  if (!r) throw new UserError("Choose a role from the list.");
   return { roleKey: r.key, role: r.title, rbiEquivalent: r.rbiEquivalent, focus: r.focus, bio: r.bio };
 }
 
@@ -151,9 +151,9 @@ function requireDb(): Db {
   return db;
 }
 
-function assertAllRolesOnce(keys: string[]) {
-  if (keys.length !== ROLE_KEYS.length || !ROLE_KEYS.every((k) => keys.includes(k))) {
-    throw new UserError("Give each of the six roles to exactly one member.");
+function assertAllRolesOnce(keys: string[], expected: readonly RoleKey[]) {
+  if (keys.length !== expected.length || !expected.every((k) => keys.includes(k))) {
+    throw new UserError("Give each of the batch's six roles to exactly one member.");
   }
 }
 
@@ -192,8 +192,9 @@ export async function createBatch(
   input: { label: string; session: PolicySession; members: NewMember[] },
   changedBy: string,
   db: Db = requireDb(),
+  roleKeys: readonly RoleKey[] = NEW_BATCH_ROLE_KEYS,
 ): Promise<number> {
-  assertAllRolesOnce(input.members.map((m) => m.roleKey));
+  assertAllRolesOnce(input.members.map((m) => m.roleKey), roleKeys);
   return db.transaction(async (tx) => {
     const [taken] = await tx.select({ id: batches.id }).from(batches).where(eq(batches.label, input.label));
     if (taken) throw new UserError("Another batch already has this name.");
@@ -232,9 +233,9 @@ export async function changeRoles(
   changedBy: string,
 ): Promise<void> {
   const db = requireDb();
-  assertAllRolesOnce(input.roles.map((r) => r.roleKey));
   const batch = (await loadBatches(db)).find((b) => b.id === input.batchId);
   if (!batch) throw new UserError("That batch no longer exists.");
+  assertAllRolesOnce(input.roles.map((r) => r.roleKey), batchRoleKeys(batch.members.map((m) => m.roleKey)));
   const ids = new Set(input.roles.map((r) => r.memberId));
   if (ids.size !== batch.members.length || !batch.members.every((m) => ids.has(m.id))) {
     throw new UserError("Give a role to every member of the batch.");

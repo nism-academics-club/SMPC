@@ -1,6 +1,6 @@
 /**
- * The six portfolios of the committee, from the SMPC Operational Framework &
- * Role Assignment Guide. A role carries its own description, so when people
+ * The portfolios of the committee, from the SMPC Operational Framework & Role
+ * Assignment Guide. Each batch fills six of them. A role carries its own description, so when people
  * swap roles in the admin area the right text follows the role. Each saved role
  * change stores a copy of this text, so editing it here never rewrites history.
  */
@@ -10,10 +10,24 @@ export const ROLE_KEYS = [
   "chief-economist",
   "external-markets",
   "external-rural",
+  "external-employment",
   "research-coordinator",
 ] as const;
 
 export type RoleKey = (typeof ROLE_KEYS)[number];
+
+/**
+ * The six roles a new batch gets. "research-coordinator" is retired: only
+ * batches that already have it, such as the founding one, keep using it.
+ */
+export const NEW_BATCH_ROLE_KEYS = [
+  "governor",
+  "deputy-governor",
+  "chief-economist",
+  "external-markets",
+  "external-rural",
+  "external-employment",
+] as const satisfies readonly RoleKey[];
 
 export type Role = {
   key: RoleKey;
@@ -67,6 +81,14 @@ export const roles: Role[] = [
     bio: "Covers Kharif/Rabi sowing, MSPs, food inflation drivers, tractor and two-wheeler sales, GST collections and the MSME credit pulse. Represents the supply side at every SMPC table.",
   },
   {
+    key: "external-employment",
+    title: "External Member – Employment & Household Consumption",
+    voteTitle: "External Member: Employment",
+    rbiEquivalent: "External SMPC Member",
+    focus: "Employment, wages, household income and consumption demand",
+    bio: "Tracks jobs and unemployment data, rural and urban wage growth, household income and savings, and private consumption. Presents the household demand view at every SMPC cycle.",
+  },
+  {
     key: "research-coordinator",
     title: "Research & Data Coordinator",
     voteTitle: "Research & Data Coordinator",
@@ -78,4 +100,10 @@ export const roles: Role[] = [
 
 export function getRole(key: string): Role | undefined {
   return roles.find((r) => r.key === key);
+}
+
+/** The six roles a batch shares out: the ones its members hold now, in the usual order. */
+export function batchRoleKeys(held: readonly string[]): RoleKey[] {
+  const keys = ROLE_KEYS.filter((k) => held.includes(k));
+  return keys.length === NEW_BATCH_ROLE_KEYS.length ? keys : [...NEW_BATCH_ROLE_KEYS];
 }

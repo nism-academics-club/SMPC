@@ -86,7 +86,8 @@ try {
   const [batch] = await db.select({ id: batches.id }).from(batches).limit(1);
   if (!batch) {
     const people = foundingMembers.map(({ role, ...m }) => ({ ...m, roleKey: role }));
-    await createBatch({ ...foundingBatch, members: people }, "seed", db);
+    // The founding batch has its own six roles, not the ones new batches get.
+    await createBatch({ ...foundingBatch, members: people }, "seed", db, people.map((p) => p.roleKey));
   }
   const added = await db
     .insert(meetingsTable)

@@ -59,6 +59,9 @@ test("changes roles for a session without reordering members", async ({ page }) 
   const roles = page.locator("section", { has: page.getByRole("heading", { name: "Change roles" }) });
   const before = await roles.getByLabel("Vaishali Singh").inputValue();
   const next = before === "governor" ? "chief-economist" : "governor";
+  // The founding batch keeps its own six roles.
+  await expect(roles.getByLabel("Vaishali Singh").locator("option")).toHaveCount(6);
+  await expect(roles.getByLabel("Vaishali Singh").locator('option[value="external-employment"]')).toHaveCount(0);
   await roles.getByLabel("Vaishali Singh").selectOption(next);
   await roles.getByLabel("Session").selectOption({ label: "June session" });
   // A new year each run, so reruns on the same database always add a session.
@@ -84,6 +87,7 @@ test("adds a batch with photos and keeps the old one as history", async ({ page 
   await page.getByLabel("Batch name").fill(label);
   for (let i = 1; i <= 6; i++) {
     const member = page.getByRole("group", { name: `Member ${i}` });
+    await expect(member.getByLabel("Role").locator('option[value="research-coordinator"]')).toHaveCount(0);
     await member.getByLabel("Name").fill(`New Member ${i}`);
     await member.getByLabel("Photo").setInputFiles("public/members/rahul-yadav.jpeg");
     await expect(member.locator("img")).toHaveAttribute("src", /uploads/);
@@ -95,6 +99,7 @@ test("adds a batch with photos and keeps the old one as history", async ({ page 
   const cards = page.locator("#committee article");
   await expect(cards).toHaveCount(6);
   await expect(cards.first()).toContainText("New Member 1");
+  await expect(cards.last()).toContainText("External Member – Employment & Household Consumption");
   const src = await cards.first().locator("img").getAttribute("src");
   expect((await page.request.get(src!)).status()).toBe(200);
 

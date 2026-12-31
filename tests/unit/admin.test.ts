@@ -3,11 +3,11 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { swapRole } from "@/components/admin/RoleSelect";
-import { meetingInput, memberInput } from "@/lib/admin-schemas";
+import { meetingInput, memberInput, newBatchInput } from "@/lib/admin-schemas";
 import { blankVotes, getBatches, rolesBySession } from "@/lib/committee";
 import { seedMeetings } from "@/lib/meetings";
 import { hashPassword, verifyPassword } from "@/lib/password";
-import { ROLE_KEYS } from "@/lib/roles";
+import { batchRoleKeys, NEW_BATCH_ROLE_KEYS, ROLE_KEYS } from "@/lib/roles";
 import { compareSessions, sessionLabel, upcomingSession } from "@/lib/sessions";
 import { assertUploaded, createUpload, readUpload, saveLocalUpload, uploadsConfigured } from "@/lib/storage";
 
@@ -37,7 +37,10 @@ describe("committee", () => {
   it("serves the founding batch without a database", async () => {
     const [batch] = await getBatches();
     expect(batch!.members.map((m) => m.name)[0]).toBe("Vaishali Singh");
-    expect(batch!.members.map((m) => m.roleKey)).toEqual([...ROLE_KEYS]);
+    expect(batch!.members.map((m) => m.roleKey)).toEqual([
+      "governor", "deputy-governor", "chief-economist", "external-markets", "external-rural", "research-coordinator",
+    ]);
+    expect(batch!.members[5]!.role).toBe("Research & Data Coordinator");
     expect(blankVotes(batch).map((v) => v.vote)).toEqual(["Hold", "Hold", "Hold", "Hold", "Hold", "Abstain"]);
   });
 
@@ -47,9 +50,29 @@ describe("committee", () => {
   });
 
   it("swaps two people's roles and leaves the rest alone", () => {
-    const next = swapRole([...ROLE_KEYS], 0, "chief-economist");
+    const six = batchRoleKeys(["research-coordinator", ...ROLE_KEYS.slice(0, 5)]);
+    const next = swapRole(six, 0, "chief-economist");
     expect(next).toEqual(["chief-economist", "deputy-governor", "governor", "external-markets", "external-rural", "research-coordinator"]);
-    expect(swapRole([...ROLE_KEYS], 0, "governor")).toEqual([...ROLE_KEYS]);
+    expect(swapRole(six, 0, "governor")).toEqual(six);
+  });
+});
+
+describe("roles of a new batch", () => {
+  it("has the employment role in the coordinator's place", () => {
+    expect(NEW_BATCH_ROLE_KEYS).toHaveLength(6);
+    expect(NEW_BATCH_ROLE_KEYS).toContain("external-employment");
+    expect(NEW_BATCH_ROLE_KEYS).not.toContain("research-coordinator");
+    const batch = (last: string) => ({
+      label: "B",
+      session: { year: 2027, month: 2 },
+      members: [...NEW_BATCH_ROLE_KEYS.slice(0, 5), last].map((roleKey) => ({ name: "A", photo: "/members/a.jpeg", roleKey })),
+    });
+    expect(newBatchInput.safeParse(batch("external-employment")).success).toBe(true);
+    expect(newBatchInput.safeParse(batch("research-coordinator")).success).toBe(false);
+  });
+
+  it("falls back to the new roles when a batch has none saved", () => {
+    expect(batchRoleKeys(["", "", "", "", "", ""])).toEqual([...NEW_BATCH_ROLE_KEYS]);
   });
 });
 
