@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { meetingPath, type Meeting } from "@/lib/meetings";
+import type { RatePoint } from "@/lib/rate-comparison";
 import { DecisionBadge, RbiBadge } from "./MeetingBadges";
+import { RateChart } from "./RateChart";
 
-export function Meetings({ meetings }: { meetings: Meeting[] }) {
+export function Meetings({ meetings, rates }: { meetings: Meeting[]; rates: RatePoint[] }) {
   return (
     <section id="meetings" className="bg-surface border-t border-fg/5">
       <div className="mx-auto max-w-7xl px-6 py-24">
@@ -23,6 +25,9 @@ export function Meetings({ meetings }: { meetings: Meeting[] }) {
               {meetings.filter((m) => m.status === "completed").length} completed,{" "}
               {meetings.filter((m) => m.status === "upcoming").length} upcoming
             </div>
+            <Link href="/resolutions" className="mt-1 inline-block whitespace-nowrap text-sm font-medium text-accent hover:text-accent-strong">
+              Search all resolutions
+            </Link>
           </div>
         </div>
 
@@ -91,6 +96,12 @@ export function Meetings({ meetings }: { meetings: Meeting[] }) {
             </article>
           ))}
         </div>
+
+        {rates.length > 0 && (
+          <div className="mt-10">
+            <RateChart points={rates} />
+          </div>
+        )}
 
         <p className="mt-10 text-xs text-fg-muted/70 max-w-3xl">
           Meetings follow the nine-step framework set out in the Framework section: opening address,

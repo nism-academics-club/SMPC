@@ -42,6 +42,9 @@
   /* Teal used for text and links: AA contrast on --surface. */
   --accent: #0d7c8a;
   --accent-strong: #0a5e69;
+  /* Chart series, checked for colour-blind separation on --surface. */
+  --series-smpc: #007c9c;
+  --series-rbi: #c2410c;
 }
 
 .dark {
@@ -53,6 +56,8 @@
   --page: #0a121d;
   --accent: #3cc2d2;
   --accent-strong: #7fdbe6;
+  --series-smpc: #1ea0b1;
+  --series-rbi: #d97706;
 }
 
 /*

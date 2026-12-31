@@ -12,6 +12,7 @@ import { getCurrentBatch } from "@/lib/committee";
 import { getMeetings } from "@/lib/meeting-store";
 import { latestMeeting } from "@/lib/meetings";
 import { getIndicatorViews, type IndicatorView } from "@/lib/board";
+import { compareRates, getRepoRateEntries } from "@/lib/rate-comparison";
 import { site, siteUrl } from "@/lib/site";
 
 // Rebuild the page (and its server-rendered indicator values) at most every
@@ -29,7 +30,7 @@ async function loadBoard(): Promise<IndicatorView[]> {
 }
 
 export default async function Page() {
-  const [board, batch, meetings] = await Promise.all([loadBoard(), getCurrentBatch(), getMeetings()]);
+  const [board, batch, meetings, repoRates] = await Promise.all([loadBoard(), getCurrentBatch(), getMeetings(), getRepoRateEntries()]);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -49,7 +50,7 @@ export default async function Page() {
         {batch && <ErrorBoundary section="Members"><Members members={batch.members} /></ErrorBoundary>}
         <ErrorBoundary section="FacultyAdvisor"><FacultyAdvisor /></ErrorBoundary>
         <ErrorBoundary section="Flashcards"><Flashcards initial={board} /></ErrorBoundary>
-        <ErrorBoundary section="Meetings"><Meetings meetings={meetings} /></ErrorBoundary>
+        <ErrorBoundary section="Meetings"><Meetings meetings={meetings} rates={compareRates(meetings, repoRates)} /></ErrorBoundary>
         <Framework />
       </main>
       <Footer />

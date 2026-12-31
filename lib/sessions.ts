@@ -27,3 +27,11 @@ export function upcomingSession(now = new Date()): PolicySession {
   const month = now.getMonth() + 1;
   return { year: now.getFullYear(), month: month % 2 === 0 ? month : month + 1 };
 }
+
+/** Finds the month and year in free text such as "5 April 2026" or "Dec 2026 RBI MPC (4 Dec)". */
+export function parseMonthYear(text: string): PolicySession | null {
+  const m = text.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s+(20\d{2})\b/i);
+  if (!m) return null;
+  const month = MONTHS.findIndex((name) => name.toLowerCase().startsWith(m[1]!.toLowerCase())) + 1;
+  return { year: Number(m[2]), month };
+}

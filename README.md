@@ -152,6 +152,10 @@ Set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (Supabase **Project Settings > API 
 - **Indicator cards**: [lib/indicators.ts](lib/indicators.ts) holds each card's metadata (label, category, source, cadence).
 - [lib/members.ts](lib/members.ts), [lib/meetings.ts](lib/meetings.ts) and [data/history.json](data/history.json) are only the initial seed and the fallback without a database. Edit live content at `/admin`.
 
+## Rate chart and resolutions archive
+
+The home page and `/resolutions` chart each meeting's SMPC rate against the RBI's. The SMPC rate comes from the meeting record and the RBI rate from the Policy Repo Rate log ([lib/rate-comparison.ts](lib/rate-comparison.ts)). When logging an RBI decision by hand, write "As of" like `Dec 2026 RBI MPC (4 Dec)`, so it is matched to the right meeting. A meeting shows as pending until the RBI's decision is on record.
+
 ## Live data
 
 ### How it works
