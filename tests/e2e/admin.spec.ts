@@ -143,6 +143,8 @@ test("logs, corrects and deletes an indicator value", async ({ page }) => {
   await page.getByRole("link", { name: "Headline CPI Inflation" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Headline CPI");
   await expectAccessible(page);
+  // Fill the public caches first, so the checks below prove that saving clears them.
+  for (const api of ["/api/indicators", "/api/history/cpi"]) expect(await (await page.request.get(api)).text()).not.toContain("9.87");
   await page.getByLabel("Value (%)").fill("9.87");
   await page.getByLabel("As of").fill("Test print");
   await page.getByLabel("Commentary").fill("Test note");
@@ -151,6 +153,7 @@ test("logs, corrects and deletes an indicator value", async ({ page }) => {
   await expect(top).toContainText("9.87");
   await page.goto("/");
   await expect(page.locator("#flashcards")).toContainText("9.87");
+  for (const api of ["/api/indicators", "/api/history/cpi"]) expect(await (await page.request.get(api)).text()).toContain("9.87");
 
   await page.goto("/admin/indicators/cpi");
   await top.getByRole("button", { name: "Correct" }).click();

@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -25,6 +24,7 @@ import { appendManual, deleteEntry, updateEntry } from "@/lib/history";
 import { indicators } from "@/lib/indicators";
 import { createMeeting, deleteUpcomingMeeting, updateMeeting } from "@/lib/meeting-store";
 import { assertUploaded, createUpload } from "@/lib/storage";
+import { refreshPublicSite } from "@/lib/public-cache";
 import type { UploadKind } from "@/lib/uploads";
 
 export type Result<T = void> = { ok: true; data: T } | { ok: false; error: string };
@@ -41,7 +41,7 @@ async function save<T>(work: (admin: Admin) => Promise<T>): Promise<Result<T>> {
   const admin = await requireAdmin();
   try {
     const data = await work(admin);
-    revalidatePath("/", "layout");
+    refreshPublicSite();
     return { ok: true, data };
   } catch (e) {
     return failure(e);

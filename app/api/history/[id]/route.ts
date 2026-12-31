@@ -2,7 +2,14 @@ import { NextResponse } from "next/server";
 import { indicators } from "@/lib/indicators";
 import { getHistory } from "@/lib/history";
 
-export const dynamic = "force-dynamic";
+// Cached per indicator until a value changes (see lib/public-cache.ts) or five
+// minutes pass. None is built ahead of time: the first visitor to open a card builds it.
+export const dynamic = "force-static";
+export const revalidate = 300;
+
+export function generateStaticParams(): Array<{ id: string }> {
+  return [];
+}
 
 export async function GET(_req: Request, ctx: RouteContext<"/api/history/[id]">) {
   const { id } = await ctx.params;

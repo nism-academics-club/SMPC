@@ -3,6 +3,7 @@ import { indicators } from "@/lib/indicators";
 import { runFetcher } from "@/lib/fetchers";
 import { DatabaseNotConfiguredError, recordFetched } from "@/lib/history";
 import { isAuthorizedRefresh } from "@/lib/auth";
+import { refreshPublicSite } from "@/lib/public-cache";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -45,6 +46,8 @@ async function handle(req: Request) {
     const summary = await Promise.all(
       indicators.flatMap((i) => (i.fetcher ? [refreshOne(i.id, i.fetcher)] : [])),
     );
+    // Unchanged values count too: their "as of" date moved.
+    if (summary.some((s) => s.status === "changed" || s.status === "unchanged")) refreshPublicSite();
     const changedCount = summary.filter((s) => s.status === "changed").length;
     const ok = summary.every((s) => s.status !== "write-error");
     return NextResponse.json({ ok, changedCount, summary }, { status: ok ? 200 : 500 });

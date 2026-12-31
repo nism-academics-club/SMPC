@@ -1,9 +1,12 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { IndicatorView } from "@/lib/board";
 import type { Frequency, Indicator } from "@/lib/indicators";
-import { HistoryModal } from "./HistoryModal";
+
+// Only needed once a card is opened, so it stays out of the first download.
+const HistoryModal = dynamic(() => import("./HistoryModal").then((m) => m.HistoryModal), { ssr: false });
 
 const POLL_MS = 5 * 60_000;
 

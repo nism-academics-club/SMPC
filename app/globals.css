@@ -4,6 +4,23 @@
    app/layout.tsx sets from the saved choice or the system setting. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* The rupee sign on its own (1 KB each). Without these, one ₹ on a page makes the
+   browser download the whole extended-Latin file of the font (42 to 85 KB). */
+@font-face {
+  font-family: "Inter Rupee";
+  src: url("./fonts/inter-rupee.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+20B9;
+}
+@font-face {
+  font-family: "Source Serif Rupee";
+  src: url("./fonts/source-serif-4-rupee.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+  unicode-range: U+20B9;
+}
+
 @theme {
   --color-ink-700: #173352;
   --color-ink-800: #0f2236;
@@ -14,8 +31,8 @@
   --color-rbi-tealLight: #1ea0b1;
   --color-rbi-gold: #c9a961;
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, Segoe UI, Roboto, sans-serif;
-  --font-display: var(--font-source-serif), Georgia, ui-serif, serif;
+  --font-sans: "Inter Rupee", var(--font-inter), ui-sans-serif, system-ui, Segoe UI, Roboto, sans-serif;
+  --font-display: "Source Serif Rupee", var(--font-source-serif), Georgia, ui-serif, serif;
 
   --shadow-card:
     0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px -8px rgba(15, 23, 42, 0.12);

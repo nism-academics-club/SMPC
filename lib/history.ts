@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, getTableColumns, sql } from "drizzle-orm";
 import seedHistory from "@/data/history.json";
-import { getDb } from "./db";
+import { getDb, withBuildFallback, type Db } from "./db";
 import { indicatorEntries, type IndicatorEntryRow } from "./db/schema";
 import { UserError } from "./errors";
 import type { IndicatorTrend } from "./indicators";
@@ -46,16 +46,21 @@ const fileStore = seedHistory as HistoryStore;
 /** Latest entry and entry count for every indicator that has any history. */
 export async function getLatestAll(): Promise<Map<string, LatestSummary>> {
   const db = getDb();
+  if (!db) return bundledLatest();
+  return withBuildFallback(() => loadLatest(db), bundledLatest);
+}
+
+function bundledLatest(): Map<string, LatestSummary> {
   const out = new Map<string, LatestSummary>();
-
-  if (!db) {
-    for (const [id, arr] of Object.entries(fileStore)) {
-      const last = arr.at(-1);
-      if (last) out.set(id, { latest: last, count: arr.length });
-    }
-    return out;
+  for (const [id, arr] of Object.entries(fileStore)) {
+    const last = arr.at(-1);
+    if (last) out.set(id, { latest: last, count: arr.length });
   }
+  return out;
+}
 
+async function loadLatest(db: Db): Promise<Map<string, LatestSummary>> {
+  const out = new Map<string, LatestSummary>();
   const ranked = db
     .select({
       ...getTableColumns(indicatorEntries),

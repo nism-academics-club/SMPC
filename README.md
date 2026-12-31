@@ -114,7 +114,7 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit and database tests in
 
 - **Light and dark mode** follow the visitor's system setting, with a toggle in the header that is remembered per browser. Use the theme-aware colours from `app/globals.css` (`text-fg`, `text-fg-muted`, `bg-surface`, `bg-canvas`, `text-accent`, `border-fg/10`, ...) instead of fixed colours like `bg-white` or `text-ink-900`, so new UI works in both themes.
 - **Images** go through `next/image`, which serves resized AVIF/WebP. Keep originals in `public/` around 1-2x their displayed size.
-- **Intro video** is a 7.5 MB H.264 file with `preload="none"`, so it costs nothing until someone presses play.
+- **Intro video** comes as AV1 (3.3 MB) with an H.264 fallback (4.9 MB) and `preload="none"`, so it costs nothing until someone presses play.
 
 ## Admin area
 
@@ -173,6 +173,8 @@ Three cards are fetched automatically on the server ([lib/fetchers.ts](lib/fetch
 [vercel.json](vercel.json) schedules `/api/refresh` twice a day: 01:30 UTC (07:00 IST, after FRED posts the previous day's yield) and 15:30 UTC (21:00 IST, after the ECB fixing). Each run appends a row only when a value changed; otherwise it stamps the latest row with the check time. These are two separate daily jobs, so they work on Vercel's Hobby plan, which allows each job to run once a day and may fire it any time within the scheduled hour.
 
 The other 20 cards are logged by committee members. The browser re-reads `/api/indicators` every 5 minutes and when the tab regains focus, and highlights any card whose value moved.
+
+Public pages, `/api/indicators` and `/api/history/<id>` are served from the Next.js cache, so visitors don't wait for the database. Saving in `/admin`, the cron job and the bearer-token API all call `refreshPublicSite()` (`lib/public-cache.ts`), so changes show on the next visit; any new code that writes public data must call it too. Edits made directly in the database show within about five minutes.
 
 To add a feed, add a `FetcherTag` and set `fetcher` on the card in `lib/indicators.ts`, then handle the tag in `runFetcher` in `lib/fetchers.ts`.
 
