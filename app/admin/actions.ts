@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -31,6 +30,7 @@ import { createMeeting, deleteUpcomingMeeting, updateMeeting } from "@/lib/meeti
 import { deleteSubscriber, unsubscribeById } from "@/lib/newsletter";
 import { failedResults, runRefresh } from "@/lib/refresh";
 import { assertUploaded, createUpload } from "@/lib/storage";
+import { refreshPublicSite } from "@/lib/public-cache";
 import type { UploadKind } from "@/lib/uploads";
 
 export type Result<T = void> = { ok: true; data: T } | { ok: false; error: string };
@@ -61,7 +61,7 @@ async function asAdmin<T>(work: (admin: Admin) => Promise<T>): Promise<Result<T>
 /** An admin write that changes the public pages, which are refreshed afterwards. Each one writes to the audit log. */
 async function save<T>(work: (admin: Admin) => Promise<T>): Promise<Result<T>> {
   const result = await asAdmin(work);
-  if (result.ok) revalidatePath("/", "layout");
+  if (result.ok) refreshPublicSite();
   return result;
 }
 

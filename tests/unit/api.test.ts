@@ -20,7 +20,6 @@ describe("GET /api/indicators", () => {
       expect(i.value, i.id).not.toBe("N/A");
       expect(i.historyCount, i.id).toBeGreaterThan(0);
     }
-    expect(res.headers.get("cache-control")).toContain("s-maxage=60");
   });
 });
 

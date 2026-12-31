@@ -3,6 +3,7 @@ import { z } from "zod";
 import { indicators } from "@/lib/indicators";
 import { isAuthorizedAdmin } from "@/lib/auth";
 import { appendManual, DatabaseNotConfiguredError, deleteEntry } from "@/lib/history";
+import { refreshPublicSite } from "@/lib/public-cache";
 
 export const dynamic = "force-dynamic";
 
@@ -56,6 +57,7 @@ export async function POST(req: Request, ctx: Ctx) {
       ...rest,
       fetchedAt: fetchedAt ? new Date(fetchedAt) : undefined,
     }, ACTOR);
+    refreshPublicSite();
     return NextResponse.json({ ok: true, entry }, { status: 201 });
   } catch (e) {
     return dbError(e);
@@ -73,6 +75,7 @@ export async function DELETE(req: Request, ctx: Ctx) {
   }
   try {
     const deleted = await deleteEntry(id, entryId, ACTOR);
+    if (deleted) refreshPublicSite();
     return deleted
       ? NextResponse.json({ ok: true })
       : NextResponse.json({ ok: false, error: "Entry not found" }, { status: 404 });
