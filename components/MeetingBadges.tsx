@@ -37,7 +37,7 @@ export function RbiBadge({ meeting }: { meeting: Meeting }) {
   if (meeting.rbiDecisionUrl || meeting.rbiMatchNote)
     return (
       <span className={`${pill} bg-amber-100 text-amber-800 ring-amber-200 dark:bg-amber-400/15 dark:text-amber-200 dark:ring-amber-400/30`}>
-        RBI comparison
+        <span aria-hidden>⚖️</span> Differed from RBI MPC
       </span>
     );
   return <span className={`${pill} bg-fg/5 text-fg-muted/80 ring-fg/10`}>Comparison pending</span>;

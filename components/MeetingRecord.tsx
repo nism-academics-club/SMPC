@@ -42,7 +42,7 @@ function RbiComparison({ meeting }: { meeting: Meeting }) {
     return (
       <div className="rounded-xl bg-amber-50 px-5 py-4 ring-1 ring-amber-200 dark:bg-amber-400/10 dark:ring-amber-400/30">
         <p className="flex items-center gap-2 font-semibold text-amber-900 dark:text-amber-200">
-          <span aria-hidden>📊</span> Compared with the RBI MPC
+          <span aria-hidden>⚖️</span> Decision differed from the RBI MPC
         </p>
         <p className="mt-2 text-sm leading-relaxed text-amber-950/85 dark:text-amber-100/85">
           {meeting.rbiMatchNote ??

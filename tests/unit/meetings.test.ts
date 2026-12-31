@@ -51,6 +51,13 @@ describe("meeting data", () => {
 
     expect(badge).toContain("Matched RBI MPC");
   });
+
+  it("says the decision differed when the RBI comparison is in but didn't match", () => {
+    const meeting = { ...meetings[0]!, rbiMatched: false, rbiMatchNote: "The RBI held instead." };
+    const badge = renderToStaticMarkup(createElement(RbiBadge, { meeting }));
+
+    expect(badge).toContain("Differed from RBI MPC");
+  });
 });
 
 describe("meeting helpers", () => {
