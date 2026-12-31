@@ -4,7 +4,19 @@ export type IndicatorTrend = "up" | "down" | "flat";
 export type FetcherTag =
   | "frankfurter-usd-inr"
   | "fred-DGS10"
-  | "rbi-repo-rate";
+  | "rbi-repo-rate"
+  | "mospi-cpi"
+  | "mospi-iip"
+  | "mospi-gdp"
+  | "imf-gdp-forecast"
+  | "rbi-crr"
+  | "rbi-slr"
+  | "rbi-gsec-10y"
+  | "rbi-laf"
+  | "rbi-wacr"
+  | "rbi-fx-reserves"
+  | "rbi-credit"
+  | "rbi-m3";
 
 // Cadence at which the underlying source actually publishes new data.
 // Shown on each card; automatic cards are refreshed by the /api/refresh cron job.
@@ -61,11 +73,12 @@ export const indicators: Indicator[] = [
     label: "Headline CPI Inflation (YoY)",
     category: "Inflation",
     unit: "%",
-    source: "MoSPI CPI Press Release",
-    sourceUrl: "https://www.mospi.gov.in/cpi",
+    source: "MoSPI eSankhyiki (CPI, base 2024)",
+    sourceUrl: "https://esankhyiki.mospi.gov.in/",
     loggedBy: "Chief Economist",
     description:
       "Year-on-year change in the All-India Consumer Price Index. This card follows the official MoSPI CPI release and the RBI's inflation target framework (4% ± 2%).",
+    fetcher: "mospi-cpi",
     frequency: "monthly",
   },
   {
@@ -85,11 +98,12 @@ export const indicators: Indicator[] = [
     label: "Real GDP Growth (YoY)",
     category: "Growth",
     unit: "%",
-    source: "NSO National Accounts / MoSPI official release",
-    sourceUrl: "https://www.mospi.gov.in/",
+    source: "MoSPI eSankhyiki (National Accounts, base 2022-23)",
+    sourceUrl: "https://esankhyiki.mospi.gov.in/",
     loggedBy: "Chief Economist",
     description:
-      "Year-on-year real GDP growth from the official MoSPI/NSO national accounts releases, which are the primary source for India's quarterly GDP estimates.",
+      "Year-on-year real GDP growth in the latest quarter, from the official MoSPI/NSO national accounts. Some earlier entries in the log are annual estimates or RBI projections and are labelled as such.",
+    fetcher: "mospi-gdp",
     frequency: "quarterly",
   },
   {
@@ -97,11 +111,12 @@ export const indicators: Indicator[] = [
     label: "Industrial Production (IIP)",
     category: "Growth",
     unit: "%",
-    source: "MoSPI IIP official release",
-    sourceUrl: "https://www.mospi.gov.in/iip",
+    source: "MoSPI eSankhyiki (IIP, base 2022-23)",
+    sourceUrl: "https://esankhyiki.mospi.gov.in/",
     loggedBy: "Chief Economist",
     description:
       "Year-on-year growth in the Index of Industrial Production from the official MoSPI IIP release.",
+    fetcher: "mospi-iip",
     frequency: "monthly",
   },
   {
@@ -109,11 +124,12 @@ export const indicators: Indicator[] = [
     label: "10Y G-Sec Yield",
     category: "Markets",
     unit: "%",
-    source: "CCIL / FBIL",
-    sourceUrl: "https://www.ccilindia.com/",
+    source: "RBI Current Rates",
+    sourceUrl: "https://www.rbi.org.in/",
     loggedBy: "Markets",
     description:
       "Benchmark 10-year government bond yield. Reflects the market's view on rates, inflation and fiscal supply.",
+    fetcher: "rbi-gsec-10y",
     frequency: "daily",
   },
   {
@@ -134,11 +150,11 @@ export const indicators: Indicator[] = [
     category: "External",
     unit: "$B",
     source: "RBI Weekly Statistical Supplement",
-    sourceUrl:
-      "https://www.rbi.org.in/Scripts/WSSViewDetail.aspx?TYPE=Section&PARAM1=2",
+    sourceUrl: "https://www.rbi.org.in/Scripts/BS_viewWssExtract.aspx",
     loggedBy: "Markets",
     description:
       "RBI's headline foreign currency reserves, published every Friday in the WSS.",
+    fetcher: "rbi-fx-reserves",
     frequency: "weekly",
   },
   {
@@ -158,12 +174,12 @@ export const indicators: Indicator[] = [
     label: "LAF Net Position",
     category: "Liquidity",
     unit: "L Cr",
-    source: "RBI Press Release (LAF)",
-    sourceUrl:
-      "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=0",
+    source: "RBI Money Market Operations",
+    sourceUrl: "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx",
     loggedBy: "Deputy Governor",
     description:
-      "Net liquidity absorbed / injected by the RBI under the Liquidity Adjustment Facility. Negative = banking system in deficit.",
+      "Net liquidity absorbed / injected by the RBI under the Liquidity Adjustment Facility, including outstanding operations. Negative = banking system in deficit.",
+    fetcher: "rbi-laf",
     frequency: "daily",
   },
   {
@@ -171,12 +187,12 @@ export const indicators: Indicator[] = [
     label: "Bank Credit Growth (YoY)",
     category: "Liquidity",
     unit: "%",
-    source: "RBI Sectoral Deployment / WSS",
-    sourceUrl:
-      "https://www.rbi.org.in/Scripts/WSSViewDetail.aspx?TYPE=Section&PARAM1=2",
+    source: "RBI Weekly Statistical Supplement",
+    sourceUrl: "https://www.rbi.org.in/Scripts/BS_viewWssExtract.aspx",
     loggedBy: "Deputy Governor",
     description:
       "Year-on-year growth in non-food bank credit, from the RBI's Weekly Statistical Supplement.",
+    fetcher: "rbi-credit",
     frequency: "fortnightly",
   },
   {
@@ -196,11 +212,12 @@ export const indicators: Indicator[] = [
     label: "Weighted Avg Call Money Rate",
     category: "Liquidity",
     unit: "%",
-    source: "CCIL India (Money Market)",
-    sourceUrl: "https://www.ccilindia.com/",
+    source: "RBI Money Market Operations",
+    sourceUrl: "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx",
     loggedBy: "Deputy Governor",
     description:
       "Weighted average rate at which banks borrow overnight in the call money market. RBI's operating target, anchored within the LAF corridor.",
+    fetcher: "rbi-wacr",
     frequency: "daily",
   },
   {
@@ -213,6 +230,7 @@ export const indicators: Indicator[] = [
     loggedBy: "Deputy Governor",
     description:
       "Share of net demand and time liabilities (NDTL) that banks must park as reserves with the RBI. A direct lever on durable system liquidity; changed infrequently.",
+    fetcher: "rbi-crr",
     frequency: "as-released",
   },
   {
@@ -225,6 +243,7 @@ export const indicators: Indicator[] = [
     loggedBy: "Deputy Governor",
     description:
       "Minimum share of NDTL banks must hold in liquid assets, mainly government securities. Anchors structural demand for G-Secs; changed infrequently.",
+    fetcher: "rbi-slr",
     frequency: "as-released",
   },
   {
@@ -292,11 +311,12 @@ export const indicators: Indicator[] = [
     label: "IMF India GDP Forecast",
     category: "Growth",
     unit: "%",
-    source: "IMF World Economic Outlook (IMF Data)",
-    sourceUrl: "https://data.imf.org/en",
+    source: "IMF World Economic Outlook (DataMapper)",
+    sourceUrl: "https://www.imf.org/external/datamapper/NGDP_RPCH@WEO/IND",
     loggedBy: "Chief Economist",
     description:
       "IMF's projection of India's real GDP growth from the latest World Economic Outlook (WEO) round. A cross-check against the RBI's domestic projection.",
+    fetcher: "imf-gdp-forecast",
     frequency: "as-released",
   },
   {
@@ -304,11 +324,12 @@ export const indicators: Indicator[] = [
     label: "Broad Money (M3) YoY",
     category: "Liquidity",
     unit: "%",
-    source: "RBI DBIE (Money Supply)",
-    sourceUrl: "https://data.rbi.org.in/DBIE/",
+    source: "RBI Weekly Statistical Supplement",
+    sourceUrl: "https://www.rbi.org.in/Scripts/BS_viewWssExtract.aspx",
     loggedBy: "Chief Economist",
     description:
       "Year-on-year growth in M3 (currency + demand deposits + time deposits + other deposits with RBI). Published fortnightly by RBI. The broadest measure of monetary aggregates.",
+    fetcher: "rbi-m3",
     frequency: "fortnightly",
   },
   {

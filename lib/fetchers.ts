@@ -1,4 +1,5 @@
 import type { FetcherTag } from "./indicators";
+import { officialFetchers } from "./official-fetchers";
 
 export type FetchResult = {
   value: string;
@@ -19,6 +20,8 @@ export async function runFetcher(tag: FetcherTag): Promise<FetchResult> {
         return await fetchFredLatest("DGS10", "10-Year US Treasury Constant Maturity yield.");
       case "rbi-repo-rate":
         return await fetchRbiRepoRate();
+      default:
+        return await officialFetchers[tag]();
     }
   } catch (e) {
     console.error("Fetcher", tag, "failed:", e);
