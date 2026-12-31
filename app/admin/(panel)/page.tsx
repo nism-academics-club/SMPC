@@ -5,12 +5,13 @@ import { getBatches } from "@/lib/committee";
 import { indicators } from "@/lib/indicators";
 import { getMeetings } from "@/lib/meeting-store";
 import { latestMeeting } from "@/lib/meetings";
+import { getSubscriberCounts } from "@/lib/newsletter";
 import { sessionLabel } from "@/lib/sessions";
 import { uploadsConfigured } from "@/lib/storage";
 
 export default async function AdminHome() {
   await requireAdmin();
-  const [batches, meetings] = await Promise.all([getBatches(), getMeetings()]);
+  const [batches, meetings, subscribers] = await Promise.all([getBatches(), getMeetings(), getSubscriberCounts()]);
   const current = batches.find((b) => b.isCurrent);
   const session = current?.changes.at(-1)?.session;
   const latest = latestMeeting(meetings);
@@ -35,6 +36,12 @@ export default async function AdminHome() {
       status: latest ? `Latest: Review No. ${latest.number}, ${latest.date}` : "No meetings yet",
       detail: "Add a meeting, upload its minutes, and record votes.",
     },
+    {
+      href: "/admin/subscribers",
+      title: "Subscribers",
+      status: `${subscribers.confirmed} confirmed, ${subscribers.pending} pending`,
+      detail: "See who signed up for the newsletter, export the list, or unsubscribe someone.",
+    },
   ];
 
   return (
@@ -45,7 +52,7 @@ export default async function AdminHome() {
           Photo and PDF uploads are off until SUPABASE_URL and SUPABASE_SECRET_KEY are set on the server. Everything else works.
         </p>
       )}
-      <div className="grid gap-5 md:grid-cols-3">
+      <div className="grid gap-5 md:grid-cols-2">
         {cards.map((c) => (
           <Link key={c.href} href={c.href} className={`${cardClass} block transition hover:border-accent/50`}>
             <h2 className="font-display text-xl text-fg">{c.title}</h2>

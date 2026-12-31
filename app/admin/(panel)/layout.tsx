@@ -8,6 +8,7 @@ const links = [
   { href: "/admin/indicators", label: "Indicators" },
   { href: "/admin/refresh", label: "Refresh status" },
   { href: "/admin/meetings", label: "Meetings" },
+  { href: "/admin/subscribers", label: "Subscribers" },
   { href: "/admin/account", label: "Account" },
 ];
 

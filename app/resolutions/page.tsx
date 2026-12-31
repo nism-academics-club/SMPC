@@ -1,12 +1,13 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Footer } from "@/components/Footer";
+import { JsonLd } from "@/components/JsonLd";
 import { Nav } from "@/components/Nav";
 import { RateChart } from "@/components/RateChart";
 import { ResolutionsArchive } from "@/components/ResolutionsArchive";
 import { getMeetings } from "@/lib/meeting-store";
 import { compareRates, getRepoRateEntries } from "@/lib/rate-comparison";
 import { toResolutions } from "@/lib/resolutions";
+import { breadcrumbLd, pageMetadata } from "@/lib/seo";
 
 export const revalidate = 300;
 
@@ -14,12 +15,7 @@ const title = "Resolutions archive";
 const description =
   "Every resolution of NISM's Student Monetary Policy Committee: decision, repo rate, vote, stance and minutes, compared with the RBI MPC.";
 
-export const metadata: Metadata = {
-  title,
-  description,
-  alternates: { canonical: "/resolutions" },
-  openGraph: { title, description, url: "/resolutions" },
-};
+export const metadata = pageMetadata({ title, description, path: "/resolutions" });
 
 export default async function ResolutionsPage() {
   const [meetings, repoRates] = await Promise.all([getMeetings(), getRepoRateEntries()]);
@@ -46,6 +42,7 @@ export default async function ResolutionsPage() {
         </div>
       </main>
       <Footer />
+      <JsonLd data={[breadcrumbLd([{ name: title, path: "/resolutions" }])]} />
     </>
   );
 }
