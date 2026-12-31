@@ -72,14 +72,13 @@ describe("runFetcher", () => {
     expect(await runFetcher("fred-DGS10")).toMatchObject({ value: "4.79", asOf: "Official release · 2026-12-17" });
   });
 
-  it("returns null on an HTTP error", async () => {
+  it("says which HTTP error a source gave", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("nope", { status: 503 })));
-    expect(await runFetcher("rbi-repo-rate")).toBeNull();
+    await expect(runFetcher("rbi-repo-rate")).rejects.toThrow("The RBI homepage answered HTTP 503.");
   });
 
-  it("returns null instead of throwing on a network error", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("fetch failed"))));
-    expect(await runFetcher("fred-DGS10")).toBeNull();
+  it("says when the page no longer holds the value", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("<p>Bank Rate : 6.25%</p>")));
+    await expect(runFetcher("rbi-repo-rate")).rejects.toThrow("No plausible Policy Repo Rate");
   });
 });

@@ -24,6 +24,7 @@ import { UserError } from "@/lib/errors";
 import { appendManual, deleteEntry, updateEntry } from "@/lib/history";
 import { indicators } from "@/lib/indicators";
 import { createMeeting, deleteUpcomingMeeting, updateMeeting } from "@/lib/meeting-store";
+import { failedResults, runRefresh } from "@/lib/refresh";
 import { assertUploaded, createUpload } from "@/lib/storage";
 import type { UploadKind } from "@/lib/uploads";
 
@@ -151,6 +152,14 @@ export async function deleteEntryAction(indicatorId: string, entryId: number): P
     const found = await deleteEntry(knownIndicator(indicatorId), z.number().int().parse(entryId));
     if (!found) throw new UserError("That entry no longer exists.");
   });
+}
+
+export async function runRefreshAction(): Promise<Result> {
+  const res = await save((admin) => runRefresh("admin", admin.loginId));
+  if (!res.ok) return res;
+  const failed = failedResults(res.data);
+  if (!failed.length) return { ok: true, data: undefined };
+  return { ok: false, error: `Finished, but ${failed.length} of ${res.data.length} sources failed. The errors are listed below.` };
 }
 
 export async function saveMeetingAction(input: MeetingInput, isNew: boolean): Promise<Result> {

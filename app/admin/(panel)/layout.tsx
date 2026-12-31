@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/admin-session";
 const links = [
   { href: "/admin/committee", label: "Committee" },
   { href: "/admin/indicators", label: "Indicators" },
+  { href: "/admin/refresh", label: "Refresh status" },
   { href: "/admin/meetings", label: "Meetings" },
   { href: "/admin/account", label: "Account" },
 ];

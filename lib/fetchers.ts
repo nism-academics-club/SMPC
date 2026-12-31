@@ -4,25 +4,24 @@ export type FetchResult = {
   value: string;
   asOf: string;
   note: string;
-} | null;
+};
 
 // All fetchers run server-side in the /api/refresh cron job, so CORS is not a
 // concern.
 // Each fetcher returns a single "current" value. Change detection happens in lib/history.ts.
 
+/**
+ * Runs one fetcher. Throws when the source can't be read; the message is shown
+ * on /admin/refresh, so keep it readable and free of keys.
+ */
 export async function runFetcher(tag: FetcherTag): Promise<FetchResult> {
-  try {
-    switch (tag) {
-      case "frankfurter-usd-inr":
-        return await fetchFrankfurter("USD", "INR");
-      case "fred-DGS10":
-        return await fetchFredLatest("DGS10", "10-Year US Treasury Constant Maturity yield.");
-      case "rbi-repo-rate":
-        return await fetchRbiRepoRate();
-    }
-  } catch (e) {
-    console.error("Fetcher", tag, "failed:", e);
-    return null;
+  switch (tag) {
+    case "frankfurter-usd-inr":
+      return fetchFrankfurter("USD", "INR");
+    case "fred-DGS10":
+      return fetchFredLatest("DGS10", "10-Year US Treasury Constant Maturity yield.");
+    case "rbi-repo-rate":
+      return fetchRbiRepoRate();
   }
 }
 
@@ -32,10 +31,10 @@ async function fetchFrankfurter(from: string, to: string): Promise<FetchResult> 
   const res = await fetch(`https://api.frankfurter.app/latest?from=${from}&to=${to}`, {
     cache: "no-store",
   });
-  if (!res.ok) return null;
+  if (!res.ok) throw new Error(`Frankfurter answered HTTP ${res.status}.`);
   const data = (await res.json()) as { date: string; rates: Record<string, number> };
   const v = data.rates[to];
-  if (v == null) return null;
+  if (v == null) throw new Error(`Frankfurter returned no ${from}/${to} rate.`);
   return {
     value: v.toFixed(2),
     asOf: `ECB reference · ${data.date}`,
@@ -49,10 +48,10 @@ async function fetchFredLatest(seriesId: string, note: string): Promise<FetchRes
   const res = await fetch(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${seriesId}`, {
     cache: "no-store",
   });
-  if (!res.ok) return null;
+  if (!res.ok) throw new Error(`FRED answered HTTP ${res.status}.`);
   const csv = await res.text();
   const last = lastNumericCsvRow(csv);
-  if (!last) return null;
+  if (!last) throw new Error(`FRED returned no values for ${seriesId}.`);
   return {
     value: last.value.toFixed(2),
     asOf: `Official release · ${last.date}`,
@@ -108,9 +107,9 @@ async function fetchRbiRepoRate(): Promise<FetchResult> {
       "Accept-Language": "en-US,en;q=0.9",
     },
   });
-  if (!res.ok) return null;
+  if (!res.ok) throw new Error(`The RBI homepage answered HTTP ${res.status}.`);
   const parsed = parseRbiRepoRate(await res.text());
-  if (!parsed) return null;
+  if (!parsed) throw new Error("No plausible Policy Repo Rate found on the RBI homepage. Its layout may have changed.");
   const date = parsed.asAt ?? new Date().toISOString().slice(0, 10);
   return {
     value: parsed.value,
