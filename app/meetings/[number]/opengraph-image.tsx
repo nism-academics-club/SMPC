@@ -1,17 +1,21 @@
 import { shareCard, shareSize } from "@/components/ShareCard";
-import { getMeeting, meetings } from "@/lib/meetings";
+import { getMeetings } from "@/lib/meeting-store";
+import { parseMeetingNumber } from "@/lib/meetings";
 
 export const alt = "SMPC meeting decision";
 export const size = shareSize;
 export const contentType = "image/png";
 
-export function generateStaticParams() {
-  return meetings.map((m) => ({ number: String(m.number) }));
+export const revalidate = 300;
+
+export async function generateStaticParams() {
+  return (await getMeetings()).map((m) => ({ number: String(m.number) }));
 }
 
 export default async function Image({ params }: { params: Promise<{ number: string }> }) {
   const { number } = await params;
-  const m = getMeeting(number);
+  const n = parseMeetingNumber(number);
+  const m = (await getMeetings()).find((x) => x.number === n);
   if (!m) return shareCard({ eyebrow: "SMPC", title: "Meeting not found", detail: "" });
   return shareCard({
     eyebrow: `SMPC Review No. ${m.number} · ${m.date}`,

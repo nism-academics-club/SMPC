@@ -1,0 +1,195 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { E2E_ADMIN } from "./admin-login";
+
+// These tests write, so they only run against a database on this machine,
+// never one that .env.local or the shell points at elsewhere.
+const dbHost = process.env.DATABASE_URL ? new URL(process.env.DATABASE_URL).hostname : "";
+test.skip(!["localhost", "127.0.0.1"].includes(dbHost) || Boolean(process.env.E2E_BASE_URL), "needs DATABASE_URL set to a local throwaway database");
+test.describe.configure({ mode: "serial" });
+
+const run = Date.now();
+const PDF = Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF");
+
+async function signIn(page: Page) {
+  await page.goto("/admin");
+  await page.getByLabel("Admin ID").fill(E2E_ADMIN.id);
+  await page.getByLabel("Password").fill(E2E_ADMIN.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "What would you like to update?" })).toBeVisible();
+}
+
+async function expectAccessible(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
+}
+
+test("keeps the admin area hidden and locked", async ({ page, request }) => {
+  await page.goto("/");
+  await expect(page.locator('a[href*="admin"]')).toHaveCount(0);
+  for (const path of ["/admin", "/admin/committee", "/admin/committee/new", "/admin/indicators/cpi", "/admin/meetings/1", "/admin/account"]) {
+    await page.goto(path);
+    await expect(page, path).toHaveURL(/\/admin\/login$/);
+  }
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  await expectAccessible(page);
+  const put = await request.put(`/api/admin/uploads/meetings/${crypto.randomUUID()}.pdf`, { data: PDF });
+  expect(put.status()).toBe(401);
+});
+
+test("rejects a wrong password, then signs in with an httpOnly cookie", async ({ page, context }) => {
+  await page.goto("/admin");
+  await page.getByLabel("Admin ID").fill(E2E_ADMIN.id);
+  await page.getByLabel("Password").fill("wrong");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("Wrong admin ID or password.")).toBeVisible();
+  await signIn(page);
+  const cookie = (await context.cookies()).find((c) => c.name === "smpc_admin");
+  expect(cookie).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax" });
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/admin\/login$/);
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/admin\/login$/);
+});
+
+test("changes roles for a session without reordering members", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/admin/committee");
+  await expectAccessible(page);
+  const roles = page.locator("section", { has: page.getByRole("heading", { name: "Change roles" }) });
+  const before = await roles.getByLabel("Vaishali Singh").inputValue();
+  const next = before === "governor" ? "chief-economist" : "governor";
+  await roles.getByLabel("Vaishali Singh").selectOption(next);
+  await roles.getByLabel("Session").selectOption({ label: "June session" });
+  // A new year each run, so reruns on the same database always add a session.
+  const year = String(2027 + (Math.floor(run / 1000) % 70));
+  await roles.getByLabel("Year").fill(year);
+  await roles.getByRole("button", { name: "Save roles" }).click();
+  await expect(page.getByRole("columnheader", { name: `June ${year} session` })).toBeVisible();
+
+  await page.goto("/committee");
+  await expect(page.getByRole("columnheader", { name: `June ${year} session` })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "April 2026 session" })).toBeVisible();
+  await expect(page.getByRole("region").getByRole("rowheader")).toContainText([
+    "Vaishali Singh", "Ananya Koshti", "Rahul Yadav", "Vaibhav Avdhut", "Nitesh Patil", "Shivramana Dashman",
+  ]);
+  await expectAccessible(page);
+});
+
+test("adds a batch with photos and keeps the old one as history", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/admin/committee/new");
+  await expectAccessible(page);
+  const label = `Test batch ${run}`;
+  await page.getByLabel("Batch name").fill(label);
+  for (let i = 1; i <= 6; i++) {
+    const member = page.getByRole("group", { name: `Member ${i}` });
+    await member.getByLabel("Name").fill(`New Member ${i}`);
+    await member.getByLabel("Photo").setInputFiles("public/members/rahul-yadav.jpeg");
+    await expect(member.locator("img")).toHaveAttribute("src", /uploads/);
+  }
+  await page.getByRole("button", { name: "Add batch and make it current" }).click();
+  await expect(page.getByRole("heading", { name: `Current batch: ${label}` })).toBeVisible();
+
+  await page.goto("/");
+  const cards = page.locator("#committee article");
+  await expect(cards).toHaveCount(6);
+  await expect(cards.first()).toContainText("New Member 1");
+  const src = await cards.first().locator("img").getAttribute("src");
+  expect((await page.request.get(src!)).status()).toBe(200);
+
+  await page.goto("/committee");
+  await expect(page.getByRole("heading", { name: /Founding batch.*Past batch/ })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Vaishali Singh" })).toBeVisible();
+
+  // Put the founding batch back for the other tests.
+  await page.goto("/admin/committee");
+  const founding = page.locator("section", { has: page.getByRole("heading", { name: /Past batch: Founding/ }) });
+  await founding.getByRole("button", { name: "Make this the current batch" }).click();
+  await founding.getByRole("button", { name: "Yes" }).click();
+  await expect(page.getByRole("heading", { name: /Current batch: Founding/ })).toBeVisible();
+});
+
+test("edits a member", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/admin/committee");
+  await page.getByRole("link", { name: "Edit Rahul Yadav" }).click();
+  await page.getByLabel(/Message to the community/).fill(`Message ${run}`);
+  await page.getByRole("button", { name: "Save member" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+  await page.goto("/");
+  await page.getByRole("button", { name: "Rahul Yadav" }).click();
+  await expect(page.getByRole("dialog").getByText(`Message ${run}`)).toBeVisible();
+});
+
+test("logs, corrects and deletes an indicator value", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/admin/indicators");
+  await page.getByRole("link", { name: "Headline CPI Inflation" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Headline CPI");
+  await expectAccessible(page);
+  await page.getByLabel("Value (%)").fill("9.87");
+  await page.getByLabel("As of").fill("Test print");
+  await page.getByLabel("Commentary").fill("Test note");
+  await page.getByRole("button", { name: "Save new value" }).click();
+  const top = page.getByRole("main").getByRole("listitem").first();
+  await expect(top).toContainText("9.87");
+  await page.goto("/");
+  await expect(page.locator("#flashcards")).toContainText("9.87");
+
+  await page.goto("/admin/indicators/cpi");
+  await top.getByRole("button", { name: "Correct" }).click();
+  await top.getByLabel("Value (%)").fill("9.86");
+  await top.getByRole("button", { name: "Save correction" }).click();
+  await expect(top).toContainText("9.86");
+  await top.getByRole("button", { name: "Delete" }).click();
+  await top.getByRole("button", { name: "Yes" }).click();
+  await expect(top).not.toContainText("9.86");
+});
+
+test("adds a meeting with a PDF record", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/admin/meetings/new");
+  await expectAccessible(page);
+  const number = await page.getByLabel("Review number").inputValue();
+  await page.getByLabel("Date").fill("December 2026");
+  await page.getByLabel("Official minutes").setInputFiles({ name: "fake.pdf", mimeType: "application/pdf", buffer: Buffer.from("not a pdf") });
+  await expect(page.getByRole("link", { name: "Open the current file" })).toBeVisible();
+  await page.getByLabel("Decision", { exact: true }).selectOption("HIKE");
+  await page.getByLabel("Repo rate").fill("6.00%");
+  await page.getByLabel("Stance").selectOption("Neutral");
+  for (const s of await page.getByLabel("Statement").all()) await s.fill("My reasons.");
+  await page.getByRole("group", { name: "Vote 1:" }).getByLabel("Vote").selectOption("Hike");
+  await expect(page.getByLabel("Vote", { exact: true }).first()).toHaveValue("4-1");
+  await page.getByRole("button", { name: "Save meeting" }).click();
+  await expect(page.getByText("That file isn't a valid PDF.")).toBeVisible();
+
+  await page.getByLabel("Official minutes").setInputFiles({ name: "minutes.pdf", mimeType: "application/pdf", buffer: PDF });
+  await page.getByLabel(/Add another file/).setInputFiles({ name: "data_pack.pdf", mimeType: "application/pdf", buffer: PDF });
+  await expect(page.getByLabel("File 1 title")).toHaveValue("data pack");
+  await expect(page.getByText("Uploading…")).toHaveCount(0);
+  await page.getByRole("button", { name: "Save meeting" }).click();
+  await expect(page).toHaveURL(new RegExp(`/admin/meetings/${number}$`));
+
+  await page.goto(`/meetings/${number}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("December 2026");
+  await expect(page.getByRole("link", { name: /data pack \(PDF\)/ })).toBeVisible();
+  const href = await page.getByRole("link", { name: /Open PDF/ }).getAttribute("href");
+  const pdf = await page.request.get(href!);
+  expect(pdf.headers()["content-type"]).toBe("application/pdf");
+  expect((await page.request.get("/uploads/meetings/nope.pdf")).status()).toBe(404);
+  await page.goto("/");
+  await expect(page.locator("#top")).toContainText("Latest decision: HIKE at 6.00%");
+});
+
+test("changes the password", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/admin/account");
+  await page.getByLabel("Current password").fill("wrong");
+  await page.getByLabel("New password").fill(E2E_ADMIN.password);
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(page.getByText("Your current password is wrong.")).toBeVisible();
+  await page.getByLabel("Current password").fill(E2E_ADMIN.password);
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(page.getByText(/Password changed/)).toBeVisible();
+});

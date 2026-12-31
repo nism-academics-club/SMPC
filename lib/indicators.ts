@@ -50,7 +50,7 @@ export const indicators: Indicator[] = [
     unit: "%",
     source: "RBI Current Rates / Official policy repo page",
     sourceUrl: "https://www.rbi.org.in/",
-    loggedBy: "Deputy Governor: Ananya Koshti",
+    loggedBy: "Deputy Governor",
     description:
       "The rate at which the RBI lends short-term funds to commercial banks. Set by the MPC bi-monthly and published on the RBI's official Current Rates page.",
     fetcher: "rbi-repo-rate",
@@ -63,7 +63,7 @@ export const indicators: Indicator[] = [
     unit: "%",
     source: "MoSPI CPI Press Release",
     sourceUrl: "https://www.mospi.gov.in/cpi",
-    loggedBy: "Chief Economist: Rahul Yadav",
+    loggedBy: "Chief Economist",
     description:
       "Year-on-year change in the All-India Consumer Price Index. This card follows the official MoSPI CPI release and the RBI's inflation target framework (4% ± 2%).",
     frequency: "monthly",
@@ -75,7 +75,7 @@ export const indicators: Indicator[] = [
     unit: "%",
     source: "MoSPI CPI release / official series",
     sourceUrl: "https://www.mospi.gov.in/cpi",
-    loggedBy: "Chief Economist: Rahul Yadav",
+    loggedBy: "Chief Economist",
     description:
       "Core CPI, excluding food and fuel, computed from the official MoSPI CPI release to isolate underlying inflation pressures.",
     frequency: "monthly",
@@ -87,7 +87,7 @@ export const indicators: Indicator[] = [
     unit: "%",
     source: "NSO National Accounts / MoSPI official release",
     sourceUrl: "https://www.mospi.gov.in/",
-    loggedBy: "Chief Economist: Rahul Yadav",
+    loggedBy: "Chief Economist",
     description:
       "Year-on-year real GDP growth from the official MoSPI/NSO national accounts releases, which are the primary source for India's quarterly GDP estimates.",
     frequency: "quarterly",
@@ -99,7 +99,7 @@ export const indicators: Indicator[] = [
     unit: "%",
     source: "MoSPI IIP official release",
     sourceUrl: "https://www.mospi.gov.in/iip",
-    loggedBy: "Chief Economist: Rahul Yadav",
+    loggedBy: "Chief Economist",
     description:
       "Year-on-year growth in the Index of Industrial Production from the official MoSPI IIP release.",
     frequency: "monthly",
@@ -111,7 +111,7 @@ export const indicators: Indicator[] = [
     unit: "%",
     source: "CCIL / FBIL",
     sourceUrl: "https://www.ccilindia.com/",
-    loggedBy: "Markets: Vaibhav Avdhut",
+    loggedBy: "Markets",
     description:
       "Benchmark 10-year government bond yield. Reflects the market's view on rates, inflation and fiscal supply.",
     frequency: "daily",
@@ -122,7 +122,7 @@ export const indicators: Indicator[] = [
     category: "Markets",
     source: "ECB reference rate via Frankfurter.app",
     sourceUrl: "https://www.frankfurter.app/",
-    loggedBy: "Markets: Vaibhav Avdhut",
+    loggedBy: "Markets",
     description:
       "Indian rupee against the US dollar, tracked from the official ECB reference-rate feed via Frankfurter.app for live market movement.",
     fetcher: "frankfurter-usd-inr",
@@ -136,7 +136,7 @@ export const indicators: Indicator[] = [
     source: "RBI Weekly Statistical Supplement",
     sourceUrl:
       "https://www.rbi.org.in/Scripts/WSSViewDetail.aspx?TYPE=Section&PARAM1=2",
-    loggedBy: "Markets: Vaibhav Avdhut",
+    loggedBy: "Markets",
     description:
       "RBI's headline foreign currency reserves, published every Friday in the WSS.",
     frequency: "weekly",
@@ -148,7 +148,7 @@ export const indicators: Indicator[] = [
     unit: "₹ Cr",
     source: "NSDL FPI Data",
     sourceUrl: "https://www.fpi.nsdl.co.in/Reports/Yearwise.aspx?RptType=6",
-    loggedBy: "Markets: Vaibhav Avdhut",
+    loggedBy: "Markets",
     description:
       "Net monthly Foreign Portfolio Investment across both the equity and debt segments. Equity and debt frequently move in opposite directions — debt inflows more than offset equity selling in June 2026 — so an equity-only read can invert the sign of the true external portfolio flow. Entries from June 2026 onward are on the combined basis; earlier entries in the log are equity-only and are labelled as such.",
     frequency: "monthly",
@@ -161,7 +161,7 @@ export const indicators: Indicator[] = [
     source: "RBI Press Release (LAF)",
     sourceUrl:
       "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=0",
-    loggedBy: "Deputy Governor: Ananya Koshti",
+    loggedBy: "Deputy Governor",
     description:
       "Net liquidity absorbed / injected by the RBI under the Liquidity Adjustment Facility. Negative = banking system in deficit.",
     frequency: "daily",
@@ -174,7 +174,7 @@ export const indicators: Indicator[] = [
     source: "RBI Sectoral Deployment / WSS",
     sourceUrl:
       "https://www.rbi.org.in/Scripts/WSSViewDetail.aspx?TYPE=Section&PARAM1=2",
-    loggedBy: "Deputy Governor: Ananya Koshti",
+    loggedBy: "Deputy Governor",
     description:
       "Year-on-year growth in non-food bank credit, from the RBI's Weekly Statistical Supplement.",
     frequency: "fortnightly",
@@ -186,7 +186,7 @@ export const indicators: Indicator[] = [
     unit: "% of LPA",
     source: "India Meteorological Department",
     sourceUrl: "https://mausam.imd.gov.in/",
-    loggedBy: "Rural Sector: Nitesh Patil",
+    loggedBy: "Rural Sector",
     description:
       "IMD's long-range forecast for the southwest monsoon, as a percentage of the long-period average.",
     frequency: "as-released",
@@ -198,7 +198,7 @@ export const indicators: Indicator[] = [
     unit: "%",
     source: "CCIL India (Money Market)",
     sourceUrl: "https://www.ccilindia.com/",
-    loggedBy: "Deputy Governor: Ananya Koshti",
+    loggedBy: "Deputy Governor",
     description:
       "Weighted average rate at which banks borrow overnight in the call money market. RBI's operating target, anchored within the LAF corridor.",
     frequency: "daily",
@@ -210,7 +210,7 @@ export const indicators: Indicator[] = [
     unit: "%",
     source: "RBI Homepage Policy Rates",
     sourceUrl: "https://www.rbi.org.in/",
-    loggedBy: "Deputy Governor: Ananya Koshti",
+    loggedBy: "Deputy Governor",
     description:
       "Share of net demand and time liabilities (NDTL) that banks must park as reserves with the RBI. A direct lever on durable system liquidity; changed infrequently.",
     frequency: "as-released",
@@ -222,7 +222,7 @@ export const indicators: Indicator[] = [
     unit: "%",
     source: "RBI Homepage Policy Rates",
     sourceUrl: "https://www.rbi.org.in/",
-    loggedBy: "Deputy Governor: Ananya Koshti",
+    loggedBy: "Deputy Governor",
     description:
       "Minimum share of NDTL banks must hold in liquid assets, mainly government securities. Anchors structural demand for G-Secs; changed infrequently.",
     frequency: "as-released",
@@ -234,7 +234,7 @@ export const indicators: Indicator[] = [
     unit: "$B",
     source: "DGFT / Ministry of Commerce",
     sourceUrl: "https://www.dgft.gov.in/CP/?opt=trade-statistics",
-    loggedBy: "Markets: Vaibhav Avdhut",
+    loggedBy: "Markets",
     description:
       "Monthly merchandise trade deficit (exports minus imports). Released by DGFT and the Ministry of Commerce around the 15th of each month.",
     frequency: "monthly",
@@ -246,7 +246,7 @@ export const indicators: Indicator[] = [
     unit: "% of capacity",
     source: "CWC Reservoir Storage Bulletin",
     sourceUrl: "https://rsms.cwc.gov.in/frameWork/web/public-dashboard",
-    loggedBy: "Rural Sector: Nitesh Patil",
+    loggedBy: "Rural Sector",
     description:
       "Live storage in India's 166 major reservoirs, expressed as a percentage of total live capacity. Published weekly by the Central Water Commission (Ministry of Jal Shakti).",
     frequency: "weekly",
@@ -257,7 +257,7 @@ export const indicators: Indicator[] = [
     category: "Growth",
     source: "HSBC India PMI (S&P Global)",
     sourceUrl: "https://www.pmi.spglobal.com/",
-    loggedBy: "Chief Economist: Rahul Yadav",
+    loggedBy: "Chief Economist",
     description:
       "HSBC India Manufacturing Purchasing Managers' Index, compiled by S&P Global. Reading >50 = expansion, <50 = contraction. Monthly release on the 1st-2nd business day.",
     frequency: "monthly",
@@ -269,7 +269,7 @@ export const indicators: Indicator[] = [
     unit: "lakh ha",
     source: "Ministry of Agriculture & Farmers Welfare",
     sourceUrl: "https://agriwelfare.gov.in/",
-    loggedBy: "Rural Sector: Nitesh Patil",
+    loggedBy: "Rural Sector",
     description:
       "Cumulative area sown under Kharif crops (rice, pulses, oilseeds, cotton, sugarcane, etc.). Released weekly by the Ministry of Agriculture during the June-September sowing window.",
     frequency: "weekly",
@@ -281,7 +281,7 @@ export const indicators: Indicator[] = [
     unit: "%",
     source: "FRED (St. Louis Fed) — DGS10",
     sourceUrl: "https://fred.stlouisfed.org/series/DGS10",
-    loggedBy: "Chief Economist: Rahul Yadav",
+    loggedBy: "Chief Economist",
     description:
       "Constant-maturity 10-Year US Treasury yield. The global risk-free benchmark; anchors EM term premia and FII bond flows into India.",
     fetcher: "fred-DGS10",
@@ -294,7 +294,7 @@ export const indicators: Indicator[] = [
     unit: "%",
     source: "IMF World Economic Outlook (IMF Data)",
     sourceUrl: "https://data.imf.org/en",
-    loggedBy: "Chief Economist: Rahul Yadav",
+    loggedBy: "Chief Economist",
     description:
       "IMF's projection of India's real GDP growth from the latest World Economic Outlook (WEO) round. A cross-check against the RBI's domestic projection.",
     frequency: "as-released",
@@ -306,7 +306,7 @@ export const indicators: Indicator[] = [
     unit: "%",
     source: "RBI DBIE (Money Supply)",
     sourceUrl: "https://data.rbi.org.in/DBIE/",
-    loggedBy: "Chief Economist: Rahul Yadav",
+    loggedBy: "Chief Economist",
     description:
       "Year-on-year growth in M3 (currency + demand deposits + time deposits + other deposits with RBI). Published fortnightly by RBI. The broadest measure of monetary aggregates.",
     frequency: "fortnightly",
@@ -318,7 +318,7 @@ export const indicators: Indicator[] = [
     unit: "%",
     source: "RBI Financial Stability Report",
     sourceUrl: "https://www.rbi.org.in/Scripts/FsReports.aspx",
-    loggedBy: "Deputy Governor: Ananya Koshti",
+    loggedBy: "Deputy Governor",
     description:
       "Gross non-performing assets of scheduled commercial banks as a share of gross advances, the headline asset-quality gauge from the RBI's semi-annual Financial Stability Report (June and December). The card note carries the wider FSR read: slippage, sectoral concentration, profitability, stress-test outcomes and the vulnerabilities flagged for the cycle ahead.",
     frequency: "as-released",

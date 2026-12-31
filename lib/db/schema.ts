@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
-import { bigint, check, index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { bigint, boolean, check, index, integer, jsonb, pgTable, text, timestamp, unique, uniqueIndex } from "drizzle-orm/pg-core";
+import { DECISIONS, MEETING_STATUSES, type MeetingAttachment, type DataPoint, type MemberVote, type MeetingStance } from "../meetings";
 
 export const TRENDS = ["up", "down", "flat"] as const;
 export const SOURCES = ["auto", "manual"] as const;
@@ -33,3 +34,149 @@ export const indicatorEntries = pgTable(
 ).enableRLS();
 
 export type IndicatorEntryRow = typeof indicatorEntries.$inferSelect;
+
+const id = () => bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity();
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+
+/** A committee of six. Batches are never deleted; exactly one is current. */
+export const batches = pgTable(
+  "batches",
+  {
+    id: id(),
+    label: text("label").notNull().unique(),
+    isCurrent: boolean("is_current").notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("batches_one_current_idx").on(t.isCurrent).where(sql`${t.isCurrent}`)],
+).enableRLS();
+
+/** A policy session such as "February 2027". Role changes are tagged with one. */
+export const policySessions = pgTable(
+  "policy_sessions",
+  { id: id(), year: integer("year").notNull(), month: integer("month").notNull(), createdAt: createdAt() },
+  (t) => [
+    unique("policy_sessions_year_month_key").on(t.year, t.month),
+    check("policy_sessions_month_check", sql`${t.month} between 1 and 12`),
+  ],
+).enableRLS();
+
+/** People of a batch. `position` is the display order; role changes never touch it. */
+export const members = pgTable(
+  "members",
+  {
+    id: id(),
+    batchId: bigint("batch_id", { mode: "number" }).notNull().references(() => batches.id),
+    position: integer("position").notNull(),
+    name: text("name").notNull(),
+    photo: text("photo").notNull(),
+    message: text("message"),
+    linkedin: text("linkedin"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("members_batch_position_key").on(t.batchId, t.position),
+    check("members_position_check", sql`${t.position} between 1 and 6`),
+  ],
+).enableRLS();
+
+/**
+ * One saved set of roles for a batch in a session. Append-only: the current
+ * roles are the last change of the latest session, everything else is history.
+ */
+export const roleChanges = pgTable(
+  "role_changes",
+  {
+    id: id(),
+    batchId: bigint("batch_id", { mode: "number" }).notNull().references(() => batches.id),
+    sessionId: bigint("session_id", { mode: "number" }).notNull().references(() => policySessions.id),
+    note: text("note"),
+    changedBy: text("changed_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("role_changes_batch_id_idx").on(t.batchId),
+    index("role_changes_session_id_idx").on(t.sessionId),
+  ],
+).enableRLS();
+
+/** Who held which role in a role change, with the role's text as it was then. */
+export const roleAssignments = pgTable(
+  "role_assignments",
+  {
+    id: id(),
+    changeId: bigint("change_id", { mode: "number" }).notNull().references(() => roleChanges.id),
+    memberId: bigint("member_id", { mode: "number" }).notNull().references(() => members.id),
+    roleKey: text("role_key").notNull(),
+    title: text("title").notNull(),
+    rbiEquivalent: text("rbi_equivalent").notNull(),
+    focus: text("focus").notNull(),
+    bio: text("bio").notNull(),
+  },
+  (t) => [
+    unique("role_assignments_change_member_key").on(t.changeId, t.memberId),
+    unique("role_assignments_change_role_key").on(t.changeId, t.roleKey),
+    index("role_assignments_member_id_idx").on(t.memberId),
+  ],
+).enableRLS();
+
+export const meetingsTable = pgTable(
+  "meetings",
+  {
+    number: integer("number").primaryKey(),
+    date: text("date").notNull(),
+    status: text("status", { enum: MEETING_STATUSES }).notNull(),
+    decision: text("decision", { enum: DECISIONS }),
+    rate: text("rate"),
+    stance: text("stance").$type<MeetingStance>(),
+    vote: text("vote"),
+    voteSummary: text("vote_summary"),
+    rationale: text("rationale"),
+    memberVotes: jsonb("member_votes").$type<MemberVote[]>().notNull().default([]),
+    dataPoints: jsonb("data_points").$type<DataPoint[]>().notNull().default([]),
+    postMeetingAnalysis: text("post_meeting_analysis"),
+    next: text("next"),
+    documentUrl: text("document_url"),
+    attachments: jsonb("attachments").$type<MeetingAttachment[]>().notNull().default([]),
+    rbiMatched: boolean("rbi_matched").notNull().default(false),
+    rbiDecisionUrl: text("rbi_decision_url"),
+    rbiMatchNote: text("rbi_match_note"),
+    confetti: boolean("confetti").notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("meetings_number_check", sql`${t.number} > 0`),
+    check("meetings_status_check", sql`${t.status} in ('completed', 'upcoming')`),
+    check("meetings_decision_check", sql`${t.decision} in ('HOLD', 'CUT', 'HIKE')`),
+  ],
+).enableRLS();
+
+/** People who can sign in at /admin. Passwords are stored as scrypt hashes. */
+export const adminUsers = pgTable("admin_users", {
+  id: id(),
+  loginId: text("login_id").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  createdAt: createdAt(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}).enableRLS();
+
+/** Signed-in browsers. Only a SHA-256 of the cookie's random token is stored. */
+export const adminSessions = pgTable(
+  "admin_sessions",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    userId: bigint("user_id", { mode: "number" }).notNull().references(() => adminUsers.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("admin_sessions_user_id_idx").on(t.userId)],
+).enableRLS();
+
+/** Recent sign-in attempts, for rate limiting. Rows older than a day are pruned. */
+export const adminLoginAttempts = pgTable(
+  "admin_login_attempts",
+  { id: id(), ip: text("ip").notNull(), createdAt: createdAt() },
+  (t) => [index("admin_login_attempts_created_at_idx").on(t.createdAt)],
+).enableRLS();
+
+export type MeetingRow = typeof meetingsTable.$inferSelect;

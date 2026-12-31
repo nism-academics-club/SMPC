@@ -6,17 +6,25 @@ import { Footer } from "@/components/Footer";
 import { DecisionBadge, RbiBadge } from "@/components/MeetingBadges";
 import { MeetingRecord } from "@/components/MeetingRecord";
 import { Nav } from "@/components/Nav";
-import { adjacentMeetings, getMeeting, meetingPath, meetings, meetingSummary } from "@/lib/meetings";
+import { getMeetings } from "@/lib/meeting-store";
+import { adjacentMeetings, meetingPath, meetingSummary, parseMeetingNumber } from "@/lib/meetings";
 
-export const dynamicParams = false;
+// Known meetings are prerendered; ones added in the admin area render on first visit.
+export const revalidate = 300;
 
-export function generateStaticParams() {
-  return meetings.map((m) => ({ number: String(m.number) }));
+async function findMeeting(raw: string) {
+  const number = parseMeetingNumber(raw);
+  const meetings = number ? await getMeetings() : [];
+  return { meetings, meeting: meetings.find((m) => m.number === number) };
+}
+
+export async function generateStaticParams() {
+  return (await getMeetings()).map((m) => ({ number: String(m.number) }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/meetings/[number]">): Promise<Metadata> {
   const { number } = await params;
-  const m = getMeeting(number);
+  const { meeting: m } = await findMeeting(number);
   if (!m) return {};
   const title = `Review No. ${m.number}, ${m.date}${m.decision ? `: ${m.decision} at ${m.rate}` : ""}`;
   const description = meetingSummary(m);
@@ -31,9 +39,9 @@ export async function generateMetadata({ params }: PageProps<"/meetings/[number]
 
 export default async function MeetingPage({ params }: PageProps<"/meetings/[number]">) {
   const { number } = await params;
-  const meeting = getMeeting(number);
+  const { meeting, meetings } = await findMeeting(number);
   if (!meeting) notFound();
-  const { prev, next } = adjacentMeetings(meeting);
+  const { prev, next } = adjacentMeetings(meetings, meeting);
 
   return (
     <>

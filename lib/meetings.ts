@@ -1,11 +1,22 @@
-export type MeetingDecision = "HOLD" | "CUT" | "HIKE";
-export type MeetingStance = "Accommodative" | "Neutral" | "Withdrawal of Accommodation" | "Restrictive" | "Status Quo with Hawkish Watch";
-export type MeetingStatus = "completed" | "upcoming";
+export const DECISIONS = ["HOLD", "CUT", "HIKE"] as const;
+export const STANCES = [
+  "Accommodative",
+  "Neutral",
+  "Withdrawal of Accommodation",
+  "Restrictive",
+  "Status Quo with Hawkish Watch",
+] as const;
+export const VOTES = ["Hold", "Cut", "Hike", "Abstain"] as const;
+export const MEETING_STATUSES = ["completed", "upcoming"] as const;
+
+export type MeetingDecision = (typeof DECISIONS)[number];
+export type MeetingStance = (typeof STANCES)[number];
+export type MeetingStatus = (typeof MEETING_STATUSES)[number];
 
 export type MemberVote = {
   name: string;
   role: string;
-  vote: "Cut" | "Hold" | "Hike" | "Abstain";
+  vote: (typeof VOTES)[number];
   statement: string;
 };
 
@@ -14,6 +25,9 @@ export type DataPoint = {
   value: string;
   qualifier?: string;
 };
+
+/** An extra file attached to a meeting, such as a data pack or presentation. */
+export type MeetingAttachment = { title: string; url: string };
 
 export type Meeting = {
   number: number;
@@ -30,15 +44,17 @@ export type Meeting = {
   postMeetingAnalysis?: string;
   next?: string;            // Note about next meeting
   documentUrl?: string;     // Link to the full official minutes (PDF in /public)
+  attachments?: MeetingAttachment[]; // Other files for this meeting
   rbiMatched?: boolean;     // SMPC call matched the actual RBI MPC decision (shows the match bar + badge)
   rbiDecisionUrl?: string;  // Link to the RBI MPC's published resolution
   rbiMatchNote?: string;    // Plain-text body for the RBI comparison box
   confetti?: boolean;       // Fire a confetti burst when this card/modal is opened
 };
 
-// Past and upcoming SMPC meetings. Source for completed entries is the
-// committee's own resolution + minutes; upcoming entries are scheduled.
-export const meetings: Meeting[] = [
+// The first four reviews, from the committee's own resolutions and minutes.
+// Meetings live in the database and are edited at /admin; this list is only the
+// seed (npm run db:seed) and the read-only fallback without DATABASE_URL.
+export const seedMeetings: Meeting[] = [
   {
     number: 1,
     date: "5 April 2026",
@@ -326,22 +342,30 @@ export function meetingPath(m: Pick<Meeting, "number">): string {
   return `/meetings/${m.number}`;
 }
 
-/** Finds a meeting by its review number, as it appears in the URL. */
-export function getMeeting(number: number | string): Meeting | undefined {
-  const n = typeof number === "string" ? Number(number) : number;
-  if (!Number.isInteger(n)) return undefined;
-  return meetings.find((m) => m.number === n);
+/** Parses a review number from the URL; undefined unless it is a positive whole number. */
+export function parseMeetingNumber(raw: string): number | undefined {
+  return /^[1-9]\d{0,4}$/.test(raw) ? Number(raw) : undefined;
 }
 
 /** The most recent completed meeting, or undefined before the first one. */
-export function latestMeeting(): Meeting | undefined {
+export function latestMeeting(meetings: Meeting[]): Meeting | undefined {
   return meetings.filter((m) => m.status === "completed").at(-1);
 }
 
 /** The meetings before and after this one, for previous/next links. */
-export function adjacentMeetings(m: Meeting): { prev?: Meeting; next?: Meeting } {
+export function adjacentMeetings(meetings: Meeting[], m: Pick<Meeting, "number">): { prev?: Meeting; next?: Meeting } {
   const i = meetings.findIndex((x) => x.number === m.number);
   return { prev: meetings[i - 1], next: meetings[i + 1] };
+}
+
+/** Tally of cast votes, largest first, e.g. "4-1". Abstentions don't count. */
+export function tallyVotes(votes: Pick<MemberVote, "vote">[]): { vote: string; summary: string } | null {
+  const counts = new Map<string, number>();
+  for (const v of votes) if (v.vote !== "Abstain") counts.set(v.vote, (counts.get(v.vote) ?? 0) + 1);
+  const sorted = [...counts.values()].sort((a, b) => b - a);
+  if (sorted.length === 0) return null;
+  if (sorted.length === 1) return { vote: `${sorted[0]}-0`, summary: "Unanimous" };
+  return { vote: sorted.join("-"), summary: sorted[0]! > sorted[1]! ? "Majority" : "Tied, Governor's casting vote" };
 }
 
 /** One-line summary for page descriptions and share cards. */

@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { E2E_ADMIN } from "./tests/e2e/admin-login";
 
 const PORT = Number(process.env.E2E_PORT ?? 3100);
 
@@ -21,8 +22,10 @@ export default defineConfig({
       : {},
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile", use: { ...devices["Pixel 7"] } },
+    { name: "desktop", testIgnore: /admin\.spec/, use: { ...devices["Desktop Chrome"] } },
+    { name: "mobile", testIgnore: /admin\.spec/, use: { ...devices["Pixel 7"] } },
+    // Edits the committee and meetings, so it runs after the read-only tests.
+    { name: "admin", testMatch: /admin\.spec/, dependencies: ["desktop", "mobile"], use: { ...devices["Desktop Chrome"] } },
   ],
   webServer: process.env.E2E_BASE_URL
     ? undefined
@@ -31,5 +34,7 @@ export default defineConfig({
         url: `http://localhost:${PORT}`,
         reuseExistingServer: !process.env.CI,
         timeout: 60_000,
+        // Throwaway values for the local test server only.
+        env: { ADMIN_ID: E2E_ADMIN.id, ADMIN_PASSWORD: E2E_ADMIN.password, UPLOADS_DIR: "test-results/uploads", SUPABASE_URL: "" },
       },
 });

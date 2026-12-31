@@ -1,11 +1,12 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
-import { members, type Member } from "@/lib/members";
+import type { Member } from "@/lib/members";
 import { useDialog } from "./useDialog";
 
-export function Members() {
+export function Members({ members }: { members: Member[] }) {
   const [openIdx, setOpenIdx] = useState<number | null>(null);
 
   return (
@@ -61,6 +62,12 @@ export function Members() {
             </article>
           ))}
         </div>
+
+        <p className="mt-8 text-sm">
+          <Link href="/committee" className="font-medium text-accent hover:text-accent-strong">
+            Past batches and role history <span aria-hidden>→</span>
+          </Link>
+        </p>
       </div>
 
       {openIdx !== null && members[openIdx] && (

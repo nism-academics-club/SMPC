@@ -1,9 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
-import { latestMeeting, meetingPath } from "@/lib/meetings";
+import { meetingPath, type Meeting } from "@/lib/meetings";
 
-export function Hero() {
-  const latest = latestMeeting();
+export function Hero({ latest }: { latest?: Meeting }) {
   return (
     <section
       id="top"

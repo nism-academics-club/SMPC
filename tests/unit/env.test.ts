@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { missingEnvWarnings } from "@/lib/env";
 
-const complete = { DATABASE_URL: "postgres://db", CRON_SECRET: "cron", ADMIN_SECRET: "admin" };
+const complete = { DATABASE_URL: "postgres://db", CRON_SECRET: "cron", ADMIN_SECRET: "admin", SUPABASE_URL: "https://x.supabase.co", SUPABASE_SECRET_KEY: "key" };
 
 describe("missingEnvWarnings", () => {
   it("is empty when every required variable is set", () => {

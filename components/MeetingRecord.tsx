@@ -156,6 +156,22 @@ export function MeetingRecord({ meeting }: { meeting: Meeting }) {
         </section>
       )}
 
+      {meeting.attachments && meeting.attachments.length > 0 && (
+        <section aria-labelledby="files">
+          <SectionLabel id="files">Other files</SectionLabel>
+          <ul className="mt-3 space-y-2 text-sm">
+            {meeting.attachments.map((a) => (
+              <li key={a.url}>
+                <a href={a.url} target="_blank" rel="noreferrer" className="font-medium text-accent hover:text-accent-strong">
+                  {a.title} (PDF) <span aria-hidden>↗</span>
+                  <span className="sr-only">(opens in a new tab)</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {meeting.next && <p className="text-sm italic text-fg-muted/70">{meeting.next}</p>}
     </div>
   );

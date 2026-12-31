@@ -1,0 +1,278 @@
+import { and, asc, eq, sql } from "drizzle-orm";
+import { getDb, withBuildFallback, type Db } from "./db";
+import { batches, members, policySessions, roleAssignments, roleChanges } from "./db/schema";
+import { UserError } from "./errors";
+import { DatabaseNotConfiguredError } from "./history";
+import { foundingBatch, foundingMembers, type Member } from "./members";
+import type { MemberVote } from "./meetings";
+import { getRole, ROLE_KEYS, type RoleKey } from "./roles";
+import { compareSessions, type PolicySession } from "./sessions";
+
+type RoleText = Pick<Member, "roleKey" | "role" | "rbiEquivalent" | "focus" | "bio">;
+
+/** One saved set of roles. `roles` is keyed by member id. */
+export type RoleChange = {
+  id: number;
+  session: PolicySession;
+  note?: string;
+  changedBy: string;
+  createdAt: string;
+  roles: Record<number, RoleText>;
+};
+
+export type BatchMember = Member & { id: number; position: number };
+
+export type Batch = {
+  id: number;
+  label: string;
+  isCurrent: boolean;
+  createdAt: string;
+  /** Always in the batch's fixed display order, whatever their roles. */
+  members: BatchMember[];
+  /** Every saved role change, by session and then by when it was saved. */
+  changes: RoleChange[];
+};
+
+function roleText(key: string): RoleText {
+  const r = getRole(key);
+  if (!r) throw new UserError("Choose one of the six roles.");
+  return { roleKey: r.key, role: r.title, rbiEquivalent: r.rbiEquivalent, focus: r.focus, bio: r.bio };
+}
+
+function bundledBatches(): Batch[] {
+  const people = foundingMembers.map(({ role, ...m }, i) => ({ ...m, ...roleText(role), id: i + 1, position: i + 1 }));
+  const createdAt = "2026-04-05T00:00:00.000Z";
+  return [
+    {
+      id: 1,
+      label: foundingBatch.label,
+      isCurrent: true,
+      createdAt,
+      members: people,
+      changes: [
+        {
+          id: 1,
+          session: foundingBatch.session,
+          changedBy: "seed",
+          createdAt,
+          roles: Object.fromEntries(foundingMembers.map((m, i) => [i + 1, roleText(m.role)])),
+        },
+      ],
+    },
+  ];
+}
+
+async function loadBatches(db: Db): Promise<Batch[]> {
+  const [batchRows, memberRows, changeRows, assignmentRows] = await Promise.all([
+    db.select().from(batches),
+    db.select().from(members).orderBy(asc(members.position)),
+    db
+      .select({ change: roleChanges, year: policySessions.year, month: policySessions.month })
+      .from(roleChanges)
+      .innerJoin(policySessions, eq(policySessions.id, roleChanges.sessionId)),
+    db.select().from(roleAssignments),
+  ]);
+
+  const rolesByChange = new Map<number, Record<number, RoleText>>();
+  for (const a of assignmentRows) {
+    const entry = rolesByChange.get(a.changeId) ?? {};
+    entry[a.memberId] = { roleKey: a.roleKey, role: a.title, rbiEquivalent: a.rbiEquivalent, focus: a.focus, bio: a.bio };
+    rolesByChange.set(a.changeId, entry);
+  }
+
+  return batchRows
+    .map((b): Batch => {
+      const changes = changeRows
+        .filter((c) => c.change.batchId === b.id)
+        .map(({ change: c, year, month }) => ({
+          id: c.id,
+          session: { year, month },
+          note: c.note ?? undefined,
+          changedBy: c.changedBy,
+          createdAt: c.createdAt.toISOString(),
+          roles: rolesByChange.get(c.id) ?? {},
+        }))
+        .sort((x, y) => compareSessions(x.session, y.session) || x.id - y.id);
+      const current = changes.at(-1)?.roles ?? {};
+      return {
+        id: b.id,
+        label: b.label,
+        isCurrent: b.isCurrent,
+        createdAt: b.createdAt.toISOString(),
+        members: memberRows
+          .filter((m) => m.batchId === b.id)
+          .map((m) => ({
+            id: m.id,
+            position: m.position,
+            name: m.name,
+            photo: m.photo,
+            message: m.message ?? undefined,
+            linkedin: m.linkedin ?? undefined,
+            ...(current[m.id] ?? { roleKey: "", role: "Member", rbiEquivalent: "SMPC Member", focus: "", bio: "" }),
+          })),
+        changes,
+      };
+    })
+    .sort((a, b) => Number(b.isCurrent) - Number(a.isCurrent) || b.id - a.id);
+}
+
+/** Every batch: the current one first, then past ones, newest first. */
+export async function getBatches(): Promise<Batch[]> {
+  const db = getDb();
+  if (!db) return bundledBatches();
+  return withBuildFallback(() => loadBatches(db), bundledBatches);
+}
+
+export async function getCurrentBatch(): Promise<Batch | undefined> {
+  return (await getBatches()).find((b) => b.isCurrent);
+}
+
+/** Blank vote rows for a new meeting record, one per member. */
+export function blankVotes(batch: Batch | undefined): MemberVote[] {
+  return (batch?.members ?? []).map((m) => ({
+    name: m.name,
+    role: getRole(m.roleKey)?.voteTitle ?? m.role,
+    // The coordinator is the non-voting secretariat.
+    vote: m.roleKey === "research-coordinator" ? "Abstain" : "Hold",
+    statement: "",
+  }));
+}
+
+/** The roles as they stood at the end of each session, oldest first. */
+export function rolesBySession(batch: Pick<Batch, "changes">): RoleChange[] {
+  const last = new Map<string, RoleChange>();
+  for (const c of batch.changes) last.set(`${c.session.year}-${c.session.month}`, c);
+  return [...last.values()];
+}
+
+function requireDb(): Db {
+  const db = getDb();
+  if (!db) throw new DatabaseNotConfiguredError();
+  return db;
+}
+
+function assertAllRolesOnce(keys: string[]) {
+  if (keys.length !== ROLE_KEYS.length || !ROLE_KEYS.every((k) => keys.includes(k))) {
+    throw new UserError("Give each of the six roles to exactly one member.");
+  }
+}
+
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+async function insertRoleChange(
+  tx: Tx,
+  batchId: number,
+  session: PolicySession,
+  roles: Array<{ memberId: number; roleKey: RoleKey }>,
+  changedBy: string,
+  note?: string,
+) {
+  // The no-op update makes RETURNING give the id of an existing session too.
+  const [s] = await tx
+    .insert(policySessions)
+    .values(session)
+    .onConflictDoUpdate({ target: [policySessions.year, policySessions.month], set: { year: session.year } })
+    .returning({ id: policySessions.id });
+  const [change] = await tx
+    .insert(roleChanges)
+    .values({ batchId, sessionId: s!.id, note: note || null, changedBy })
+    .returning({ id: roleChanges.id });
+  await tx.insert(roleAssignments).values(
+    roles.map(({ memberId, roleKey }) => {
+      const { role, ...text } = roleText(roleKey);
+      return { changeId: change!.id, memberId, title: role, ...text };
+    }),
+  );
+}
+
+export type NewMember = Pick<Member, "name" | "photo" | "message" | "linkedin"> & { roleKey: RoleKey };
+
+/** Adds a batch of six and makes it current. Earlier batches stay as history. */
+export async function createBatch(
+  input: { label: string; session: PolicySession; members: NewMember[] },
+  changedBy: string,
+  db: Db = requireDb(),
+): Promise<number> {
+  assertAllRolesOnce(input.members.map((m) => m.roleKey));
+  return db.transaction(async (tx) => {
+    const [taken] = await tx.select({ id: batches.id }).from(batches).where(eq(batches.label, input.label));
+    if (taken) throw new UserError("Another batch already has this name.");
+    await tx.update(batches).set({ isCurrent: false }).where(eq(batches.isCurrent, true));
+    const [batch] = await tx.insert(batches).values({ label: input.label, isCurrent: true }).returning({ id: batches.id });
+    const rows = await tx
+      .insert(members)
+      .values(
+        input.members.map((m, i) => ({
+          batchId: batch!.id,
+          position: i + 1,
+          name: m.name,
+          photo: m.photo,
+          message: m.message || null,
+          linkedin: m.linkedin || null,
+        })),
+      )
+      .returning({ id: members.id, position: members.position });
+    const roles = rows.map((r) => ({ memberId: r.id, roleKey: input.members[r.position - 1]!.roleKey }));
+    await insertRoleChange(tx, batch!.id, input.session, roles, changedBy, "Batch created");
+    return batch!.id;
+  });
+}
+
+/**
+ * Saves a new set of roles for a batch, tagged to a session. Nothing is
+ * overwritten and members keep their position.
+ */
+export async function changeRoles(
+  input: {
+    batchId: number;
+    session: PolicySession;
+    note?: string;
+    roles: Array<{ memberId: number; roleKey: RoleKey }>;
+  },
+  changedBy: string,
+): Promise<void> {
+  const db = requireDb();
+  assertAllRolesOnce(input.roles.map((r) => r.roleKey));
+  const batch = (await loadBatches(db)).find((b) => b.id === input.batchId);
+  if (!batch) throw new UserError("That batch no longer exists.");
+  const ids = new Set(input.roles.map((r) => r.memberId));
+  if (ids.size !== batch.members.length || !batch.members.every((m) => ids.has(m.id))) {
+    throw new UserError("Give a role to every member of the batch.");
+  }
+  const saved = rolesBySession(batch).find((c) => compareSessions(c.session, input.session) === 0);
+  if (saved && input.roles.every((r) => saved.roles[r.memberId]?.roleKey === r.roleKey)) {
+    throw new UserError("These roles are already saved for this session.");
+  }
+  await db.transaction((tx) => insertRoleChange(tx, input.batchId, input.session, input.roles, changedBy, input.note));
+}
+
+export async function renameBatch(batchId: number, label: string): Promise<void> {
+  const db = requireDb();
+  const [taken] = await db
+    .select({ id: batches.id })
+    .from(batches)
+    .where(and(eq(batches.label, label), sql`${batches.id} <> ${batchId}`));
+  if (taken) throw new UserError("Another batch already has this name.");
+  await db.update(batches).set({ label }).where(eq(batches.id, batchId));
+}
+
+/** Shows another batch as the current committee, e.g. to undo a premature switch. */
+export async function makeBatchCurrent(batchId: number): Promise<void> {
+  await requireDb().transaction(async (tx) => {
+    await tx.update(batches).set({ isCurrent: false }).where(eq(batches.isCurrent, true));
+    const rows = await tx.update(batches).set({ isCurrent: true }).where(eq(batches.id, batchId)).returning({ id: batches.id });
+    if (rows.length === 0) throw new UserError("That batch no longer exists.");
+  });
+}
+
+export async function updateMember(
+  memberId: number,
+  input: Pick<Member, "name" | "photo" | "message" | "linkedin">,
+): Promise<void> {
+  const rows = await requireDb()
+    .update(members)
+    .set({ name: input.name, photo: input.photo, message: input.message || null, linkedin: input.linkedin || null })
+    .where(eq(members.id, memberId))
+    .returning({ id: members.id });
+  if (rows.length === 0) throw new UserError("That member no longer exists.");
+}

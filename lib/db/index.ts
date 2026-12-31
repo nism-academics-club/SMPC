@@ -21,4 +21,19 @@ export function getDb(): Db | null {
   return g.__smpcDb;
 }
 
+/**
+ * While `next build` prerenders pages, an unreachable database falls back to the
+ * bundled data so a deploy isn't blocked. At runtime the error is thrown, so
+ * Next.js keeps serving the last good page instead of caching stale content.
+ */
+export async function withBuildFallback<T>(load: () => Promise<T>, fallback: () => T): Promise<T> {
+  try {
+    return await load();
+  } catch (e) {
+    if (process.env.NEXT_PHASE !== "phase-production-build") throw e;
+    console.error("[db] unreachable during build, using bundled data", e);
+    return fallback();
+  }
+}
+
 export { schema };

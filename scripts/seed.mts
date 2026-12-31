@@ -1,9 +1,12 @@
 /**
- * Loads data/history.json into the indicator_entries table.
+ * Loads the bundled content into the database: indicator history from
+ * data/history.json, the founding batch from lib/members.ts and the first
+ * meetings from lib/meetings.ts.
  *
- *   npm run db:seed            insert history for indicators that have no rows yet
- *   npm run db:seed -- --reset delete every row first, then load the whole file
- *   npm run db:seed -- --sql   print the INSERT statements instead (for the Supabase SQL editor)
+ *   npm run db:seed            fill in whatever the database doesn't have yet
+ *   npm run db:seed -- --reset delete every indicator row first, then load the whole file
+ *                              (never touches batches or meetings)
+ *   npm run db:seed -- --sql   print the indicator INSERT statements instead
  */
 import nextEnv from "@next/env";
 import { readFileSync } from "node:fs";
@@ -11,11 +14,16 @@ import path from "node:path";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { inArray, sql } from "drizzle-orm";
 import postgres from "postgres";
-import { indicatorEntries } from "../lib/db/schema";
+import { createBatch } from "../lib/committee";
+import * as schema from "../lib/db/schema";
 import type { HistoryStore } from "../lib/history";
+import { toMeetingValues } from "../lib/meeting-store";
+import { seedMeetings } from "../lib/meetings";
+import { foundingBatch, foundingMembers } from "../lib/members";
 
 const root = path.join(import.meta.dirname, "..");
 nextEnv.loadEnvConfig(root);
+const { batches, indicatorEntries, meetingsTable } = schema;
 
 const args = new Set(process.argv.slice(2));
 const store = JSON.parse(readFileSync(path.join(root, "data", "history.json"), "utf8")) as HistoryStore;
@@ -54,7 +62,7 @@ if (!url) {
 }
 
 const client = postgres(url, { prepare: false, max: 1 });
-const db = drizzle(client);
+const db = drizzle(client, { schema });
 
 try {
   await db.transaction(async (tx) => {
@@ -73,6 +81,18 @@ try {
       `Inserted ${toInsert.length} entries` + (skip.size ? `; skipped ${skip.size} indicators that already had rows.` : "."),
     );
   });
+
+  const [batch] = await db.select({ id: batches.id }).from(batches).limit(1);
+  if (!batch) {
+    const people = foundingMembers.map(({ role, ...m }) => ({ ...m, roleKey: role }));
+    await createBatch({ ...foundingBatch, members: people }, "seed", db);
+  }
+  const added = await db
+    .insert(meetingsTable)
+    .values(seedMeetings.map(toMeetingValues))
+    .onConflictDoNothing()
+    .returning({ number: meetingsTable.number });
+  console.log(`${batch ? "Kept the existing batches" : "Added the founding batch"}; added ${added.length} meetings.`);
 } finally {
   await client.end();
 }

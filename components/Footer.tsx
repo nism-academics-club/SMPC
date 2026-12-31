@@ -30,6 +30,7 @@ export function Footer() {
           <nav aria-label="Footer"><ul className="mt-4 space-y-2 text-sm">
             <li><Link className="hover:text-white" href="/#about">About the SMPC</Link></li>
             <li><Link className="hover:text-white" href="/#committee">The Committee</Link></li>
+            <li><Link className="hover:text-white" href="/committee">Past Batches</Link></li>
             <li><Link className="hover:text-white" href="/#advisor">Faculty Advisor</Link></li>
             <li><Link className="hover:text-white" href="/#flashcards">Live Indicators</Link></li>
             <li><Link className="hover:text-white" href="/#meetings">Meeting Records</Link></li>

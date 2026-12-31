@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { meetingPath, meetings } from "@/lib/meetings";
+import { meetingPath, type Meeting } from "@/lib/meetings";
 import { DecisionBadge, RbiBadge } from "./MeetingBadges";
 
-export function Meetings() {
+export function Meetings({ meetings }: { meetings: Meeting[] }) {
   return (
     <section id="meetings" className="bg-surface border-t border-fg/5">
       <div className="mx-auto max-w-7xl px-6 py-24">
