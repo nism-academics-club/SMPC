@@ -93,8 +93,8 @@ export function Meetings({ meetings }: { meetings: Meeting[] }) {
         </div>
 
         <p className="mt-10 text-xs text-fg-muted/70 max-w-3xl">
-          Each meeting follows the eight-step framework set out in the Framework section: opening
-          address, member presentations, deliberation, vote, and resolution. Minutes are published at
+          Meetings follow the nine-step framework set out in the Framework section: opening address,
+          member presentations, deliberation, vote, and resolution. Minutes are published at
           T+3 and an SMPC-vs-RBI comparison at T+7.
         </p>
       </div>
