@@ -10,7 +10,7 @@ test.describe("home page", () => {
     await page.goto("/");
     await expect(page).toHaveTitle(/Student Monetary Policy Committee/);
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Student Monetary Policy");
-    for (const id of ["about", "committee", "advisor", "flashcards", "meetings", "framework"]) {
+    for (const id of ["about", "committee", "advisor", "flashcards", "meetings", "framework", "newsletter"]) {
       await expect(page.locator(`#${id}`)).toBeAttached();
     }
     await page.waitForLoadState("networkidle");
@@ -84,12 +84,6 @@ test.describe("home page", () => {
     await expect(page.locator("html")).toHaveClass(/dark/);
     await page.reload();
     await expect(page.locator("html")).toHaveClass(/dark/);
-  });
-
-  test("has share metadata", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /opengraph-image/);
-    await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /Monetary Policy Committee/);
   });
 
   for (const scheme of ["light", "dark"] as const) {

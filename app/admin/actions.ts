@@ -19,11 +19,13 @@ import {
   type RoleChangeInput,
 } from "@/lib/admin-schemas";
 import { clearSessionCookie, readSessionToken, requireAdmin, writeSessionCookie } from "@/lib/admin-session";
+import { clientIp } from "@/lib/client-ip";
 import { changeRoles, createBatch, makeBatchCurrent, renameBatch, updateMember } from "@/lib/committee";
 import { UserError } from "@/lib/errors";
 import { appendManual, deleteEntry, updateEntry } from "@/lib/history";
 import { indicators } from "@/lib/indicators";
 import { createMeeting, deleteUpcomingMeeting, updateMeeting } from "@/lib/meeting-store";
+import { deleteSubscriber, unsubscribeById } from "@/lib/newsletter";
 import { assertUploaded, createUpload } from "@/lib/storage";
 import type { UploadKind } from "@/lib/uploads";
 
@@ -56,9 +58,7 @@ const credentials = z.object({
 export async function signInAction(_prev: { error?: string }, form: FormData): Promise<{ error?: string }> {
   try {
     const { loginId, password } = credentials.parse(Object.fromEntries(form));
-    const h = await headers();
-    const ip = h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-    const session = await signIn(loginId, password, ip);
+    const session = await signIn(loginId, password, clientIp(await headers()));
     await writeSessionCookie(session.token, session.expiresAt);
   } catch (e) {
     return { error: failure(e).error };
@@ -164,4 +164,12 @@ export async function saveMeetingAction(input: MeetingInput, isNew: boolean): Pr
 
 export async function deleteMeetingAction(number: number): Promise<Result> {
   return save(() => deleteUpcomingMeeting(z.number().int().parse(number)));
+}
+
+export async function unsubscribeAction(id: number): Promise<Result> {
+  return save(() => unsubscribeById(z.number().int().parse(id)));
+}
+
+export async function deleteSubscriberAction(id: number): Promise<Result> {
+  return save(() => deleteSubscriber(z.number().int().parse(id)));
 }

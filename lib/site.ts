@@ -3,7 +3,7 @@ export const site = {
   name: "Student Monetary Policy Committee (SMPC)",
   shortName: "SMPC",
   description:
-    "A student-led simulation of the Reserve Bank of India's Monetary Policy Committee at NISM: analysing macroeconomic data, debating policy, and publishing monetary policy resolutions.",
+    "NISM students run their own version of the RBI's Monetary Policy Committee: they analyse the data, debate, vote on the repo rate and publish the decision.",
   locale: "en_IN",
 };
 

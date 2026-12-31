@@ -1,22 +1,18 @@
-import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Footer } from "@/components/Footer";
+import { JsonLd } from "@/components/JsonLd";
 import { Nav } from "@/components/Nav";
 import { RoleHistoryTable } from "@/components/RoleHistoryTable";
 import { getBatches, rolesChanged } from "@/lib/committee";
+import { breadcrumbLd, pageMetadata } from "@/lib/seo";
 
 export const revalidate = 300;
 
 const title = "Committee history";
 const description = "Every batch of NISM's Student Monetary Policy Committee, with the role each member held in each policy session.";
 
-export const metadata: Metadata = {
-  title,
-  description,
-  alternates: { canonical: "/committee" },
-  openGraph: { title, description, url: "/committee" },
-};
+export const metadata = pageMetadata({ title, description, path: "/committee" });
 
 export default async function CommitteeHistoryPage() {
   const batches = await getBatches();
@@ -67,6 +63,7 @@ export default async function CommitteeHistoryPage() {
         </div>
       </main>
       <Footer />
+      <JsonLd data={[breadcrumbLd([{ name: title, path: "/committee" }])]} />
     </>
   );
 }

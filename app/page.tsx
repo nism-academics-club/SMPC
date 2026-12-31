@@ -5,18 +5,23 @@ import { Flashcards } from "@/components/Flashcards";
 import { Footer } from "@/components/Footer";
 import { Framework } from "@/components/Framework";
 import { Hero } from "@/components/Hero";
+import { JsonLd } from "@/components/JsonLd";
 import { Meetings } from "@/components/Meetings";
 import { Members } from "@/components/Members";
 import { Nav } from "@/components/Nav";
+import { Newsletter } from "@/components/Newsletter";
 import { getCurrentBatch } from "@/lib/committee";
 import { getMeetings } from "@/lib/meeting-store";
 import { latestMeeting } from "@/lib/meetings";
 import { getIndicatorViews, type IndicatorView } from "@/lib/board";
-import { site, siteUrl } from "@/lib/site";
+import { organizationLd, pageMetadata, websiteLd } from "@/lib/seo";
+import { site } from "@/lib/site";
 
 // Rebuild the page (and its server-rendered indicator values) at most every
 // five minutes; the board also refreshes itself in the browser.
 export const revalidate = 300;
+
+export const metadata = pageMetadata({ title: `${site.name} at NISM`, description: site.description, path: "/", absoluteTitle: true });
 
 async function loadBoard(): Promise<IndicatorView[]> {
   try {
@@ -30,15 +35,6 @@ async function loadBoard(): Promise<IndicatorView[]> {
 
 export default async function Page() {
   const [board, batch, meetings] = await Promise.all([loadBoard(), getCurrentBatch(), getMeetings()]);
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    name: site.name,
-    alternateName: site.shortName,
-    description: site.description,
-    url: siteUrl().href,
-    parentOrganization: { "@type": "CollegeOrUniversity", name: "National Institute of Securities Markets", url: "https://www.nism.ac.in/" },
-  };
 
   return (
     <>
@@ -51,9 +47,10 @@ export default async function Page() {
         <ErrorBoundary section="Flashcards"><Flashcards initial={board} /></ErrorBoundary>
         <ErrorBoundary section="Meetings"><Meetings meetings={meetings} /></ErrorBoundary>
         <Framework />
+        <Newsletter />
       </main>
       <Footer />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <JsonLd data={[organizationLd(), websiteLd()]} />
     </>
   );
 }

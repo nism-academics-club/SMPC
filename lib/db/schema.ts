@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigint, boolean, check, index, integer, jsonb, pgTable, text, timestamp, unique, uniqueIndex } from "drizzle-orm/pg-core";
+import { bigint, boolean, check, index, integer, jsonb, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { DECISIONS, MEETING_STATUSES, type MeetingAttachment, type DataPoint, type MemberVote, type MeetingStance } from "../meetings";
 
 export const TRENDS = ["up", "down", "flat"] as const;
@@ -177,6 +177,27 @@ export const adminLoginAttempts = pgTable(
   "admin_login_attempts",
   { id: id(), ip: text("ip").notNull(), createdAt: createdAt() },
   (t) => [index("admin_login_attempts_created_at_idx").on(t.createdAt)],
+).enableRLS();
+
+/**
+ * Newsletter sign-ups. The email address and dates are the only personal data;
+ * `token` is a random key for the private confirm/unsubscribe link. An address
+ * is pending until its owner confirms it through a link sent to it.
+ */
+export const newsletterSubscribers = pgTable("newsletter_subscribers", {
+  id: id(),
+  email: text("email").notNull().unique(),
+  token: uuid("token").notNull().unique().defaultRandom(),
+  signedUpAt: timestamp("signed_up_at", { withTimezone: true }).notNull().defaultNow(),
+  confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+  unsubscribedAt: timestamp("unsubscribed_at", { withTimezone: true }),
+}).enableRLS();
+
+/** Recent newsletter sign-ups, for rate limiting. Holds a keyed hash, never an IP address. */
+export const newsletterAttempts = pgTable(
+  "newsletter_attempts",
+  { id: id(), ipHash: text("ip_hash").notNull(), createdAt: createdAt() },
+  (t) => [index("newsletter_attempts_created_at_idx").on(t.createdAt)],
 ).enableRLS();
 
 export type MeetingRow = typeof meetingsTable.$inferSelect;

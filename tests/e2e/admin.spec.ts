@@ -197,6 +197,40 @@ test("adds a meeting with a PDF record", async ({ page }) => {
   await expect(page.locator("#top")).toContainText("Latest decision: HIKE at 6.00%");
 });
 
+test("takes a newsletter sign-up from the form to confirmed, unsubscribed and erased", async ({ page }) => {
+  const email = `e2e-${crypto.randomUUID()}@example.com`;
+  await page.goto("/#newsletter");
+  await page.getByLabel("Email address").fill(email.toUpperCase());
+  await page.getByRole("button", { name: "Sign up" }).click();
+  await expect(page.getByText("Thanks, you’re on the list.")).toBeVisible();
+
+  expect((await page.request.get("/api/admin/subscribers")).status()).toBe(401);
+  await signIn(page);
+  await page.goto("/admin/subscribers");
+  await expectAccessible(page);
+  const row = page.getByRole("listitem").filter({ hasText: email });
+  await expect(row).toContainText("Pending");
+  const csv = await page.request.get("/api/admin/subscribers");
+  expect(csv.headers()["cache-control"]).toBe("no-store");
+  const line = (await csv.text()).split("\r\n").find((l) => l.includes(email))!;
+  const link = new URL(/https?:[^"]+\/newsletter\/[0-9a-f-]+/.exec(line)![0]).pathname;
+
+  await page.goto(link);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await expect(page.getByRole("heading", { name: "You're subscribed" })).toBeVisible();
+  await page.getByRole("button", { name: "Unsubscribe" }).click();
+  await expect(page.getByRole("heading", { name: "You're unsubscribed" })).toBeVisible();
+
+  await page.goto("/admin/subscribers");
+  await expect(row).toContainText("Unsubscribed");
+  await row.getByRole("button", { name: "Delete" }).click();
+  await row.getByRole("button", { name: "Yes" }).click();
+  await expect(row).toHaveCount(0);
+  expect((await page.goto(link))?.status()).toBe(404);
+});
+
 test("changes the password", async ({ page }) => {
   await signIn(page);
   await page.goto("/admin/account");
