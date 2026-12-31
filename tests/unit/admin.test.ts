@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { swapRole } from "@/components/admin/RoleSelect";
 import { meetingInput, memberInput, newBatchInput } from "@/lib/admin-schemas";
-import { blankVotes, getBatches, rolesBySession } from "@/lib/committee";
+import { blankVotes, getBatches, rolesBySession, rolesChanged } from "@/lib/committee";
 import { seedMeetings } from "@/lib/meetings";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { batchRoleKeys, NEW_BATCH_ROLE_KEYS, ROLE_KEYS } from "@/lib/roles";
@@ -47,6 +47,20 @@ describe("committee", () => {
   it("keeps the last change of each session", () => {
     const change = (id: number, month: number) => ({ id, session: { year: 2027, month }, changedBy: "x", createdAt: "", roles: {} });
     expect(rolesBySession({ changes: [change(1, 2), change(3, 2), change(2, 4)] }).map((c) => c.id)).toEqual([3, 2]);
+  });
+
+  it("tells whether roles changed between sessions", async () => {
+    const [batch] = await getBatches();
+    const first = batch!.changes[0]!;
+    const [a, b] = batch!.members;
+    const swapped = { ...first.roles, [a!.id]: first.roles[b!.id]!, [b!.id]: first.roles[a!.id]! };
+    const june = { year: 2026, month: 6 };
+    const withChanges = (...changes: NonNullable<typeof batch>["changes"]) => rolesChanged({ members: batch!.members, changes });
+    expect(withChanges(first)).toBe(false);
+    expect(withChanges(first, { ...first, id: 2, session: june })).toBe(false);
+    expect(withChanges(first, { ...first, id: 2, session: june, roles: swapped })).toBe(true);
+    // A correction within one session is not a change of role.
+    expect(withChanges(first, { ...first, id: 2, roles: swapped })).toBe(false);
   });
 
   it("swaps two people's roles and leaves the rest alone", () => {

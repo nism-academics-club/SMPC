@@ -127,7 +127,7 @@ Go to `/admin` on the site. It isn't linked from any page, listed in the sitemap
 | Meetings | Add or edit a meeting, upload its minutes and other PDFs, record votes, data and the RBI comparison. Upcoming meetings can be deleted, completed ones can't |
 | Account | Change your password, which signs out your other browsers |
 
-**Nothing about the committee is lost.** Adding a batch keeps the earlier ones, and each role change is saved as a new record tagged with its session, together with the role's text at that time. Members keep their display order whatever their roles. The public history is at `/committee`.
+**Nothing about the committee is lost.** Adding a batch keeps the earlier ones, and each role change is saved as a new record tagged with its session, together with the role's text at that time. Members keep their display order whatever their roles. The public history is at `/committee`; a batch whose roles never changed shows a short note there instead of the roles table.
 
 ### First sign-in
 
