@@ -3,7 +3,7 @@ import { getIndicatorViews } from "@/lib/board";
 
 export const dynamic = "force-dynamic";
 
-// Serves every card from the database. The three automatic cards are kept
+// Serves every card from the database. The automatic cards are kept
 // current by the /api/refresh cron job; the rest are logged by members through
 // /api/admin/indicators/[id].
 export async function GET() {
