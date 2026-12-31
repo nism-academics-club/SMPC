@@ -167,19 +167,38 @@ Members ──► /admin, /api/admin/indicators/<id> ─────► Postgres
 Browser ──► /api/indicators, /api/history/<id> ◄──── Postgres
 ```
 
-Three cards are fetched automatically on the server ([lib/fetchers.ts](lib/fetchers.ts)):
+Fifteen cards are fetched automatically on the server ([lib/fetchers.ts](lib/fetchers.ts), [lib/official-fetchers.ts](lib/official-fetchers.ts)). None needs an API key:
 
 | Card | Source |
 | --- | --- |
 | Policy Repo Rate | RBI homepage "Current Rates" widget (scraped, with sanity checks) |
 | USD / INR | Frankfurter (ECB reference rate) |
 | US 10Y Treasury Yield | FRED series `DGS10` |
+| Headline CPI, IIP, Real GDP | MoSPI eSankhyiki API (`api.mospi.gov.in`): latest month, or latest quarter for GDP |
+| IMF India GDP Forecast | IMF DataMapper API, current fiscal year |
+| CRR, SLR, 10Y G-Sec Yield | RBI homepage "Current Rates" widget; the yield is for the listed bond closest to ten years |
+| LAF Net Position, Call Money Rate | RBI's daily Money Market Operations press release |
+| FX Reserves, Bank Credit, Broad Money (M3) | RBI's Weekly Statistical Supplement extract, out on Fridays |
+
+A fetcher that can't reach its source, can't find its number, or gets one outside a plausible range fails, and the card keeps its last value. RBI's press release list starts empty each month, so the LAF, call money, reserves, credit and M3 checks can fail for the first few days until RBI posts that month's first release.
 
 [vercel.json](vercel.json) schedules `/api/refresh` twice a day: 01:30 UTC (07:00 IST, after FRED posts the previous day's yield) and 15:30 UTC (21:00 IST, after the ECB fixing). Each run appends a row only when a value changed; otherwise it stamps the latest row with the check time. These are two separate daily jobs, so they work on Vercel's Hobby plan, which allows each job to run once a day and may fire it any time within the scheduled hour.
 
-The other 20 cards are logged by committee members. The browser re-reads `/api/indicators` every 5 minutes and when the tab regains focus, and highlights any card whose value moved.
+The other 8 cards are logged by committee members, because no free, stable source publishes them in a readable form:
 
-To add a feed, add a `FetcherTag` and set `fetcher` on the card in `lib/indicators.ts`, then handle the tag in `runFetcher` in `lib/fetchers.ts`. A fetcher should throw an error with a readable message when it can't get a value, because `/admin/refresh` shows that message.
+| Card | Why it is manual |
+| --- | --- |
+| Core CPI | MoSPI publishes no official core series |
+| Net FPI Flows | NSDL has web pages only, with no documented data feed |
+| Merchandise Trade Deficit | Monthly press release; FRED's series is in rupees, seasonally adjusted and months late |
+| Manufacturing PMI | Licensed S&P Global data |
+| IMD Monsoon Forecast, Kharif Sowing Area | Seasonal press releases, no data feed |
+| Reservoir Live Storage | Weekly PDF bulletins |
+| Financial Stability (GNPA) | Half-yearly RBI report, PDF and text |
+
+The browser re-reads `/api/indicators` every 5 minutes and when the tab regains focus, and highlights any card whose value moved.
+
+To add a feed, add a `FetcherTag` and set `fetcher` on the card in `lib/indicators.ts`, then handle the tag in `runFetcher` in `lib/fetchers.ts`, or add it to `officialFetchers` in `lib/official-fetchers.ts`. A fetcher should throw an error with a readable message when it can't get a value, because `/admin/refresh` shows that message.
 
 ### Checking that refreshes work
 

@@ -52,10 +52,10 @@ describe("automatic indicators", () => {
 
 describe("manual indicators", () => {
   it("warns by publishing cadence", () => {
-    expect(status("cpi", entry(24 * 40, "manual")).warning).toBeUndefined();
-    expect(status("cpi", entry(24 * 50, "manual")).warning).toBe("No new value for 50 days");
-    expect(status("crr", entry(24 * 400, "manual")).warning).toBeUndefined();
-    expect(status("cpi").warning).toBe("No value logged yet");
+    expect(status("core-cpi", entry(24 * 40, "manual")).warning).toBeUndefined();
+    expect(status("core-cpi", entry(24 * 50, "manual")).warning).toBe("No new value for 50 days");
+    expect(status("monsoon", entry(24 * 400, "manual")).warning).toBeUndefined();
+    expect(status("core-cpi").warning).toBe("No value logged yet");
   });
 
   it("expects Kharif sowing values only in season", () => {
