@@ -2,6 +2,7 @@ export const DECISIONS = ["HOLD", "CUT", "HIKE"] as const;
 export const STANCES = [
   "Accommodative",
   "Neutral",
+  "Calibrated Tightening",
   "Withdrawal of Accommodation",
   "Restrictive",
   "Status Quo with Hawkish Watch",
