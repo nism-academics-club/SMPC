@@ -187,11 +187,9 @@ function Sparkline({ history }: { history: HistoryEntry[] }) {
   // SVG layout. Fixed aspect ratio + meet so slopes never get squashed.
   const W = 640;
   const H = 220;
-  const PAD_L = 52;
   const PAD_R = 16;
   const PAD_T = 14;
   const PAD_B = 32;
-  const innerW = W - PAD_L - PAD_R;
   const innerH = H - PAD_T - PAD_B;
 
   const values = points.map((p) => p.value);
@@ -209,6 +207,13 @@ function Sparkline({ history }: { history: HistoryEntry[] }) {
     yMax = Math.max(yMax, 0);
   }
   const yRange = yMax - yMin || 1;
+
+  // 5 evenly spaced Y ticks across the padded range.
+  const yTicks = [0, 0.25, 0.5, 0.75, 1].map((f) => yMin + f * yRange);
+  const yLabels = yTicks.map((v) => v.toFixed(yRange < 10 ? 2 : 1));
+  // Room for the longest label: a 10px monospace character is about 6px wide.
+  const PAD_L = Math.max(52, Math.max(...yLabels.map((l) => l.length)) * 6.2 + 12);
+  const innerW = W - PAD_L - PAD_R;
 
   const tMin = firstPoint.date;
   const tMax = lastPoint.date;
@@ -240,9 +245,6 @@ function Sparkline({ history }: { history: HistoryEntry[] }) {
   const xLast = xAt(lastPoint.date, points.length - 1);
   const yBottom = PAD_T + innerH;
   const areaPath = `${linePath} L${xLast.toFixed(1)},${yBottom} L${xFirst.toFixed(1)},${yBottom} Z`;
-
-  // 5 evenly spaced Y ticks across the padded range.
-  const yTicks = [0, 0.25, 0.5, 0.75, 1].map((f) => yMin + f * yRange);
 
   // X tick selection: up to 4 evenly spaced points by index.
   const xTickIdxs =
@@ -295,7 +297,7 @@ function Sparkline({ history }: { history: HistoryEntry[] }) {
                   fill="var(--fg-muted)"
                   fontFamily="ui-monospace, monospace"
                 >
-                  {v.toFixed(yRange < 10 ? 2 : 1)}
+                  {yLabels[i]}
                 </text>
               </g>
             );

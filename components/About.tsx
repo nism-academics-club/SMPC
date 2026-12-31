@@ -96,6 +96,8 @@ export function About() {
               playsInline
               aria-label="Introduction to the SMPC by committee members"
             >
+              {/* AV1 is a third smaller; browsers that can't play it take the MP4. */}
+              <source src="/intro/smpc-intro.webm" type='video/webm; codecs="av01.0.04M.10, opus"' />
               <source src="/intro/smpc-intro.mp4" type="video/mp4" />
               Your browser doesn&apos;t support embedded video.
             </video>

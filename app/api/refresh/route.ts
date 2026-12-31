@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isAuthorizedRefresh } from "@/lib/auth";
 import { DatabaseNotConfiguredError } from "@/lib/history";
+import { refreshPublicSite } from "@/lib/public-cache";
 import { runRefresh } from "@/lib/refresh";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,8 @@ async function handle(req: Request) {
   try {
     // Only the schedules in vercel.json send a slot.
     const summary = await runRefresh(new URL(req.url).searchParams.has("slot") ? "cron" : "api");
+    // Unchanged values count too: their "as of" date moved.
+    if (summary.some((s) => s.status === "changed" || s.status === "unchanged")) refreshPublicSite();
     const changedCount = summary.filter((s) => s.status === "changed").length;
     const ok = summary.every((s) => s.status !== "write-error");
     return NextResponse.json({ ok, changedCount, summary }, { status: ok ? 200 : 500 });

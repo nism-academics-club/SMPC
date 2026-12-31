@@ -18,6 +18,7 @@ export function Hero({ latest }: { latest?: Meeting }) {
           fetchPriority="high"
           loading="eager"
           sizes="100vw"
+          quality={60} // It sits under a dark overlay, which hides the difference.
           className="object-cover"
           style={{ objectPosition: "center 60%" }}
         />

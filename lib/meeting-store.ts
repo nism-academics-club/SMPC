@@ -1,4 +1,5 @@
 import { and, asc, eq, sql } from "drizzle-orm";
+import { cache } from "react";
 import { diff, recordAudit } from "./audit";
 import { getDb, withBuildFallback, type Db } from "./db";
 import { meetingsTable, type MeetingRow } from "./db/schema";
@@ -61,15 +62,15 @@ function requireDb(): Db {
   return db;
 }
 
-/** Every meeting in review-number order. */
-export async function getMeetings(): Promise<Meeting[]> {
+/** Every meeting in review-number order. A page and its metadata share one query. */
+export const getMeetings = cache(async (): Promise<Meeting[]> => {
   const db = getDb();
   if (!db) return seedMeetings;
   return withBuildFallback(
     async () => (await db.select().from(meetingsTable).orderBy(asc(meetingsTable.number))).map(toMeeting),
     () => seedMeetings,
   );
-}
+});
 
 export async function createMeeting(m: Meeting, actor: string): Promise<void> {
   const values = toMeetingValues(m);
