@@ -1,6 +1,6 @@
 import type { FetcherTag } from "./indicators";
 import { officialFetchers } from "./official-fetchers";
-import { SourceReader } from "./source-client";
+import { HttpError, SourceReader } from "./source-client";
 import { fixed, inRange, toNumber } from "./source-parsing";
 
 export type FetchResult = {
@@ -79,10 +79,14 @@ async function fetchDollarIndex(http: SourceReader): Promise<FetchResult> {
 const TREASURY = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv";
 
 async function fetchTreasury10y(http: SourceReader, now: Date): Promise<FetchResult> {
-  // There is a file for each year, with nothing in it until the year's first trading day.
+  // There is a file for each year, and none (HTTP 404) until the year's first trading day.
   const year = now.getUTCFullYear();
   for (const y of [year, year - 1]) {
-    const last = latestTreasury10y(await http.text("US Treasury", `${TREASURY}/${y}/all?type=daily_treasury_yield_curve&field_tdr_date_value=${y}&_format=csv`));
+    const csv = await http.text("US Treasury", `${TREASURY}/${y}/all?type=daily_treasury_yield_curve&field_tdr_date_value=${y}&_format=csv`).catch((e) => {
+      if (e instanceof HttpError && e.status === 404) return "";
+      throw e;
+    });
+    const last = latestTreasury10y(csv);
     if (!last) continue;
     const value = fixed(inRange("10-year Treasury yield", last.value, 0, 20), 2);
     return {
