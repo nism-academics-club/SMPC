@@ -29,6 +29,13 @@ const BROWSER_HEADERS = {
 
 const headersFor = (url: string): Record<string, string> => (new URL(url).hostname.endsWith(".in") ? BROWSER_HEADERS : {});
 
+/** A source's answer with an HTTP error status. */
+export class HttpError extends Error {
+  constructor(source: string, readonly status: number) {
+    super(`${source} answered HTTP ${status}`);
+  }
+}
+
 type Outcome = { attempts: number } & ({ body: string } | { error: unknown });
 
 /** What the fetchers of one refresh run share. Pages are kept until the run ends. */
@@ -92,7 +99,7 @@ async function attempt(source: string, url: string, body?: string): Promise<{ bo
     }
     // MoSPI's API sends its own refusals as JSON, so an HTML page is from the gateway in front of it.
     const gatewayRefusal = res.status === 400 && Boolean(res.headers.get("content-type")?.includes("text/html"));
-    return { error: new Error(`${source} answered HTTP ${res.status}`), retry: gatewayRefusal ? "gateway" : RETRY_STATUS.has(res.status) };
+    return { error: new HttpError(source, res.status), retry: gatewayRefusal ? "gateway" : RETRY_STATUS.has(res.status) };
   } catch (e) {
     const timedOut = e instanceof Error && e.name === "TimeoutError";
     return { error: timedOut ? new Error(`${source} did not answer within ${REQUEST_TIMEOUT_MS / 1000} seconds`) : e, retry: true };

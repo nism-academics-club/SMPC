@@ -47,9 +47,18 @@ describe("runFetcher", () => {
     expect(latestTreasury10y("<html>Maintenance</html>")).toBeNull();
   });
 
-  it("uses last year's Treasury file until this year's has a row", async () => {
-    vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(url.includes("/2027/") ? treasury() : treasury("12/31/2026,4.37,5.21,5.62"))));
-    expect(await runFetcher("treasury-10y", undefined, new Date("2027-01-01T03:00:00Z"))).toMatchObject({ value: "5.21", asOf: "US Treasury · 2026-12-31" });
+  it("uses last year's Treasury file until this year's exists and has a row", async () => {
+    const newYear = new Date("2027-01-01T03:00:00Z");
+    const noWaiting = () => new SourceReader(new SourceClient([0, 0]));
+    const thisYear = (answer: () => Response) =>
+      vi.stubGlobal("fetch", vi.fn(async (url: string) => (url.includes("/2027/") ? answer() : new Response(treasury("12/31/2026,4.37,5.21,5.62")))));
+    for (const answer of [() => new Response("", { status: 404 }), () => new Response(treasury())]) {
+      thisYear(answer);
+      expect(await runFetcher("treasury-10y", noWaiting(), newYear)).toMatchObject({ value: "5.21", asOf: "US Treasury · 2026-12-31" });
+    }
+    // An outage must not bring back an older yield.
+    thisYear(() => new Response("", { status: 503 }));
+    await expect(runFetcher("treasury-10y", noWaiting(), newYear)).rejects.toThrow("US Treasury answered HTTP 503");
   });
 
   it("reads the effective federal funds rate", async () => {

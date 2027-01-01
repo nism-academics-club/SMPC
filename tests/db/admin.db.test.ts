@@ -56,6 +56,9 @@ describe.skipIf(!url)("admin data against Postgres", async () => {
   const people = (tag: string) =>
     NEW_BATCH_ROLE_KEYS.map((roleKey, i) => ({ name: `${tag}${i + 1}`, photo: "/members/x.jpeg", roleKey: roleKey as RoleKey }));
 
+  // Password hashing is slow on purpose, and some tests do more than ten on a CI machine.
+  vi.setConfig({ testTimeout: 20_000 });
+
   it("keeps old batches, member order and every role change", async () => {
     const first = await committee.createBatch({ label: `${T}A`, session: { year: 2099, month: 2 }, members: people("a") }, T);
     let batch = (await committee.getBatches()).find((b) => b.id === first)!;
